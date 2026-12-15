@@ -18,6 +18,9 @@ Scripts next to this file (run them, do not re-derive them):
   volume, size, lowest z) and, for bodies of revolution, the axis, the segment count and the
   `(height, radius)` profile. `--stl` writes the triangles out, `--section x=0 out.png` draws a
   cut on a millimetre grid (needs PIL: run it with FreeCAD's python). Self-test: no arguments.
+- `../printable-3d-model/scripts/mesh_rework.py` — for meshes too heavy or too intricate for a CAD
+  kernel (system Python with numpy, manifold3d, shapely): `check` on million-facet STL files, really
+  crossing facets, layer-by-layer overhang, tolerance-bound `simplify`; see 3d.
 - `scripts/fc_fix.py` — FreeCAD ≥ 1.0 headless: `check` (the full B-rep / mesh check, `--pairs`
   for interference), `sew` (unsewn shell → solid), `solid` (watertight STL → solid), `scale`;
   as a module also `revolve(profile)`, `full_check`, `mesh_check`, `write_step`, `write_stl`.
@@ -84,6 +87,9 @@ What the checks mean — do not stop at the first green light:
 | faceted rims, pins and holes that are polygons | default segment counts of the mesh program | rebuild as analytic geometry (3b) when the part is prismatic or a body of revolution |
 | lowest point not at z = 0, parts floating in assembly position | exported as modelled | export each part in print orientation on z = 0, plus one assembly file |
 | "flat" faces that wander by 0.05–0.1 mm, odd numbers like 110.251 | dragged by mouse, scaled by eye | flatten and round to 0.01 mm in the rebuild; say so |
+| an STL of ~1 M facets for a small part, edges all 0.1 mm, stair-stepped bevels | a voxel "repair" / remesh of the original | it is valid — do not repair it again; measure, simplify with a tolerance, rework (3d); ask for the original, a voxel mesh is a poor source |
+| a flat thing (ornament, tag, plaque) made of 20–30 closed bodies that overlap; bevelled letters whose surface folds over itself; one body inside out | elements never joined; bevel made by pushing vertices outwards | rebuild as one mesh from the outlines (3e) |
+| a name or relief that is a separate shell sunk into a wall (`number_of_parts = 2`) | never unioned | union before anything that needs one shell (booleans, STEP); the summed volume counts the overlap twice |
 | several shells, flipped normals, degenerate triangles in an STL | export of unjoined objects | mesh repair (3c); several shells may be intentional (print-in-place) — ask |
 
 ## 3. The three repairs
@@ -95,6 +101,8 @@ Choose by what the geometry **is**, not by what is quickest:
 | any shape, already a B-rep that only fails to close | 3a sew | same faces, one solid |
 | a body of revolution, a prism, plates with holes — anything a few dimensions describe | 3b rebuild | true circles, a handful of faces, a STEP anyone can edit |
 | organic / sculpted, or too intricate to re-dimension | 3c mesh repair | a clean mesh; stays faceted |
+| a valid but heavy or awkward mesh that must change for printing | 3d rework | a new mesh with a justified facet count |
+| flat, two-sided, many overlapping bodies | 3e roof over a 2D layout | one closed mesh read from the received outlines |
 
 ### 3a. Sew
 
@@ -128,11 +136,50 @@ STEP; then FreeCAD `Mesh` (`removeDuplicatedPoints`, `harmonizeNormals`, `fixSel
 intent gone wrong (a capped hole) are not a mesh-repair job: convert to a solid (`fc_fix.py solid`)
 and cut the feature, or rebuild that part.
 
+### 3d. Reworking a heavy mesh
+
+A file that is already closed and manifold but is a voxel remesh, a low-poly model or a set of
+overlapping shells, and that has to print better (a ring that starts in mid-air, a name that
+sticks out, a million facets): this is no longer repair but a change of the part, and it is
+done on the mesh. Follow `maker:printable-3d-model`, `references/mesh-rework.md` (route D) and
+use `mesh_rework.py`. What matters from the repair side:
+
+- measure with numpy (`mesh_rework.py check`): CAD mesh kernels are single precision and take
+  minutes on a million facets; B-rep conversion of such a mesh is not practical;
+- nothing the request does not name is redrawn; each interpretation gets a parameter;
+- if a mesh has to be reworked a second time, ask for the original first.
+
+### 3e. A flat two-sided thing made of overlapping bodies: a roof over a 2D layout
+
+Ornaments, tags, name plates written out as dozens of separate prisms and bevelled letters. A
+3D union of the bodies leaves zero-thickness membranes on coincident faces; rebuild it in 2D:
+
+1. every body becomes patches "area in plan + height of its top above the mid plane" — a
+   prism is one flat patch, a bevelled letter is a flat core plus one sloping strip per outline
+   edge with mitred ends; nothing is redrawn, every outline is read from the received file;
+2. the top surface is the **upper envelope** of all patches (exact polygon operations with
+   shapely, coordinates snapped to 0.5 µm); walls stand where the height jumps; the bottom is
+   the mirror image;
+3. prove the method with both interpretations switched off (`--as-received`): sections at
+   several levels equal the received ones within ~0.02 mm;
+4. interpretations, each a parameter: one thickness for all elements (flush on z = 0), a
+   polygon ring redrawn as a circle; where a bevel runs out at mid height keep a minimum
+   half-thickness (0.04 mm) instead of a knife edge where top and bottom would touch.
+
+A bevel made by pushing vertices outwards in the letter's own frame and then stretched has a
+push that depends on the edge direction (`d(n)² = nᵀ·S·n`): fit it instead of assuming a
+constant offset. Report, do not change: lower halves of bevels are overhangs, neighbouring
+letters merge at mid height, mitred corners make spikes at sharp corners.
+
 ## 4. Verification — before handing anything over
 
 1. `fc_fix.py check` on every **written** file, not on the in-memory shape: one solid, closed,
    0 free edges, `check(True)` ok, size and lowest z as intended.
 2. STL of every print part: solid, no non-manifolds, no self-intersections, one component.
+   A CAD mesh kernel flags thin facets that pass within a micrometre of each other as
+   self-intersections: re-test the flagged pairs exactly (`mesh_rework.crossings`, or rational
+   arithmetic) and report "N flagged, 0 really cross". Its needle / cap / degeneration
+   fixers make such a mesh worse (non-manifolds appear) — do not run them.
 3. The slicer reads each file: `manifold = yes`, `number_of_parts = 1`, facets > 0.
 4. `check --pairs` on the assembly positions: 0 everywhere except named contacts.
 5. The same section as in the triage, now of the fixed parts, next to the received one.
@@ -176,5 +223,11 @@ Report the numbers from these outputs. If a check fails, the file is not deliver
   `shape.scale`.
 - Reading and checking a mesh-derived STEP of a few thousand faces takes about a minute per
   step: allow a long timeout, run batches in the background.
+- Files named `_fixed` / `_ready` by someone else come without a record of what was done:
+  measure them as received, never overwrite them, and write the measured facts into the
+  project notes before changing anything.
+- A float32 STL is welded by coordinates by every program: after booleans, weld vertices
+  closer than 1e-5 mm yourself (`mesh_rework.reweld`), or a CAD program reads dozens of
+  components where the slicer sees one part.
 - A file in a cloud-synced folder may still be downloading right after it appears: compare its
   size with the expected one before calling it broken.

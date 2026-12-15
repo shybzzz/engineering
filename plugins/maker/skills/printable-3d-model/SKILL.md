@@ -1,6 +1,6 @@
 ---
 name: printable-3d-model
-description: Design and generate 3D models for FDM printing (STL/STEP/3MF) from code — accessories for existing objects (trays, boxes, stands, lids), parametric parts with engraved text/logos, and multi-part printed mechanisms (carriages, guides, wheels, brackets, holders with a sliding key) built with a parametric FreeCAD generator, or delivered as a native FreeCAD document (PartDesign + Spreadsheet) the owner edits in the GUI; manifold checks, support-free design rules (also for parts printed standing on an end), assemblability, fit-test coupons, previews, dimensioned sections and slicer hand-off. Use when the user asks to "make/create a 3D model for printing", "generate an STL", "make a tray/box/stand for …", "make a parametric FreeCAD model", "make the next variant of the model", "prepare for printing", "measure this STL/STEP", "why does the slicer say non-manifold", "will it fit on the bed", "the printed part is too tight/loose/rubs/needs supports", "this overhang will not print", or when STL/STEP/3MF/FCStd files must be inspected, scaled or arranged without mesh libraries. Ukrainian triggers: «зроби/створи 3D-модель для друку», «згенеруй STL», «зроби лоток/бокс/підставку під …», «зроби параметричну модель у FreeCAD», «створи наступний варіант моделі», «підготуй до друку», «виміряй STL», «чому non-manifold», «чи влізе на столик», «деталь туга/болтається/треться/потребує підтримок», «тут нависання, без підтримок не надрукується».
+description: Design and generate 3D models for FDM printing (STL/STEP/3MF) from code — accessories for existing objects (trays, boxes, stands, lids), parametric parts with engraved text/logos, and multi-part printed mechanisms (carriages, guides, wheels, brackets, holders with a sliding key) built with a parametric FreeCAD generator, or delivered as a native FreeCAD document (PartDesign + Spreadsheet) the owner edits in the GUI; reworking an existing print mesh (a received or voxel STL: new lug, recut pocket, smoother lettering, justified triangle count) and decorating a face with the owner's ornament or line art (deboss, relief, fine grooves, a band around a rim); manifold checks, support-free design rules (also for parts printed standing on an end or on a long edge), assemblability, fit-test coupons, previews, dimensioned sections and slicer hand-off. Use when the user asks to "make/create a 3D model for printing", "generate an STL", "make a tray/box/stand for …", "make a parametric FreeCAD model", "make the next variant of the model", "prepare for printing", "measure this STL/STEP", "why does the slicer say non-manifold", "will it fit on the bed", "the printed part is too tight/loose/rubs/needs supports", "this overhang will not print", "make the lettering smoother", "make the ring / lug printable", "so that it can be printed on its edge", "add this ornament / drawing to the side", "too many triangles", or when STL/STEP/3MF/FCStd files must be inspected, scaled or arranged without mesh libraries. Ukrainian triggers: «зроби/створи 3D-модель для друку», «згенеруй STL», «зроби лоток/бокс/підставку під …», «зроби параметричну модель у FreeCAD», «створи наступний варіант моделі», «підготуй до друку», «виміряй STL», «чому non-manifold», «чи влізе на столик», «деталь туга/болтається/треться/потребує підтримок», «тут нависання, без підтримок не надрукується», «зроби напис плавнішим», «зроби вушко / кільце без нависання», «щоб можна було друкувати на ребрі», «додай цей орнамент / малюнок на бік», «забагато трикутників».
 ---
 
 # Printable 3D model: from measurement to a file the slicer accepts
@@ -34,10 +34,14 @@ next to this file in `scripts/`:
   direction (`--up 0,1,0 --limit 44`); also `overhangs(shape, up, limit)`. Self-test: no arguments.
 - `scripts/fc_section.py` — `section()`: cut shapes with any plane and draw the cut on a millimetre
   grid, mating parts in contrasting colours — the picture users mark their changes on.
+- `scripts/mesh_rework.py` — route D, system Python (numpy, scipy, shapely, manifold3d, PIL, rtree): STL io
+  for million-facet files, `check` (edges, parts, genus, really crossing facets, layer-by-layer overhang for
+  any `--up`), `simplify` with a tolerance and no fold-overs, `reweld`, `smooth_solid` (stepped lettering),
+  `line_art` / `fit_scale` (SVG drawings as relief or grooves), `prism_rounded`. Self-test: no arguments.
 - `scripts/fc_dump.py` — FCStd → `params` / `formulas` / bodies JSON + one STL per body; STEP → every
   face (type, normal, radius, axis, bbox) as JSON + STL, for parts that exist only as STEP.
 
-Three generation routes — pick one up front:
+Four routes — pick one up front:
 
 | Route | When | Tooling |
 |---|---|---|
@@ -45,7 +49,9 @@ Three generation routes — pick one up front:
 | **B. Parametric B-rep generator** | mechanisms of several interacting printed parts that are iterated (print → measure → change a parameter → regenerate → reprint), parts that must mate with existing hardware (bearings, screws, nuts, ropes) or with an existing printed set | FreeCAD ≥ 1.0 headless Python, `params.json` + builders + `derive()`, STEP out (section 7) |
 | **C. Native parametric FCStd** | the deliverable is a FreeCAD document the owner opens in the GUI and changes through a Spreadsheet (a part or a small assembly kept in a project folder, often with a legacy model it must stay compatible with) | FreeCAD ≥ 1.0 headless, `fc_pd.py`: Spreadsheet aliases + fully constrained sketches + PartDesign features, one generator per model (section 7a) |
 
-The design rules (sections 2–5) and the checks (section 8) apply to all three.
+| **D. Reworking an existing mesh** | the part exists only as an STL (received, downloaded, a voxel "repair" with a million facets) and must be changed for printing: a feature replaced, a pocket recut, lettering smoothed, an ornament added, the facet count brought down | system Python, `mesh_rework.py`: numpy + manifold3d + shapely, one generator with `PARAMS` per set of parts, STL out (section 7b) |
+
+The design rules (sections 2–5) and the checks (section 8) apply to all four.
 
 ## 0. Pin down the inputs first
 
@@ -143,6 +149,9 @@ Other FDM rules:
   For small text thicken the outline with `buffer(+0.1…0.15 mm)`; if a word doesn't
   fit, reduce cap height, not the margin. Text on the **bottom face is mirrored**
   in X in the model so it reads when the part is flipped.
+- **Ornaments and line art** (the owner's drawing on a wall, a back, a rim): the technique
+  follows from how that face prints, and a drawing made for 150 mm loses its hairlines at
+  40 mm — read `references/surface-art.md` before sizing one.
 - **Pocket floors** flat; if weight/stability matters leave a recess for epoxy or a
   solid base — per the user's intent.
 - **Design language:** an accessory repeats the silhouette and geometry of the
@@ -191,6 +200,43 @@ looks towards the bed:
   keep the depth ≤ one line width (0.4–0.5 mm) or give the recess a top no flatter than 45°.
 - A slicer screenshot of a layer the owner calls unprintable is a defect report: find the
   face with `fc_overhang.py`, change the geometry, re-run the check and show the same region.
+
+### Flat parts printed standing on a long edge (tags, keychains, plaques)
+
+Standing a flat part on its edge makes both broad faces vertical: fine engraving on the back
+becomes possible, and everything the front was designed with for a flat print becomes an
+overhang. Run `mesh_rework.py check --up <dir>` (the layer-by-layer check) on the part as it
+is and redesign what it flags; **the position is a variant with its own features, not a
+rotation of the flat file**.
+
+- **A frame around a pocket**: the bar above the pocket is a ceiling over its whole length.
+  Lean the pocket's walls in instead — a wedge from a 0.06 mm lip under the top edge down to
+  the floor, 45° from upright, on the wall above (needed) and the wall below (carries the feet
+  of raised letters, lets the part stand on either edge); the end walls are upright in the
+  print and stay. Raised content near those walls stands out less: report how much of the
+  relief volume remains (75–85 % for a 4 mm run in a 14 mm pocket). Cutting the frame bars
+  themselves to a slope is the other reading of "sloped frame": name it, with the reason it was
+  not built.
+- **A ring or lug at the end**: in plan it must run out into the plate along **straight flanks
+  at 45°** to the plate's end face (sweep the ring outline towards the plate and take the hull)
+  instead of meeting it with a round that starts level; the hole ends in a **45° roof and
+  floor** (the hole gets longer, not narrower — say by how much). Keep the fillet in the
+  roof's corner small (0.15): the top of a bigger round is a level ceiling again. In thickness
+  the lug can now be **symmetric** (the same slope on both faces).
+- For the flat position the same lug is a wedge instead: underside rising at 45° from the
+  plate's bed edge, top falling from the top edge to a 1.2 mm tip. The lowest plate that
+  carries it is `start + reach·tan 45° + tip`; below that the lug must lie on the bed. A ring
+  drawn at mid-height of the plate starts in mid-air — the layer check shows it, a facet-angle
+  test does not.
+- Round the edges where a metal ring will run (`prism_rounded`, r 0.4): the price is a few mm²
+  of underside rim flatter than 45°, less than one extrusion width — report it.
+- Feet of raised letters that do not reach the lower wall, and strokes further from it than
+  the wedge reaches, start in the air: they are the author's lettering — report the biggest
+  patch, do not redraw.
+- Bed contact of a 7 mm plate is a strip (≈ 44 × 7 mm for a part 20 mm tall): say so, a brim
+  is the owner's call.
+- Grooves on the now-vertical back: `references/surface-art.md`; their ceilings hang by the
+  groove depth, keep it to one line width.
 
 ### Print-in-place flat mechanisms (hinged plates, kickstands, folding stands)
 
@@ -532,6 +578,22 @@ FreeCAD gotchas:
 - a variant sweep (`set_aliases` → `problems()` → fit checks) over every input proves the
   document survives the owner's edits; record what passed and the first value that breaks.
 
+## 7b. Route D — reworking an existing mesh
+
+**Read `references/mesh-rework.md` before changing a mesh that someone else made.** In short:
+
+- measure first (`mesh_rework.py check`): edge length tells a voxel remesh, `parts` tells
+  shells that only overlap, `genus` tells tunnels and capped holes;
+- never overwrite the source; one generator, every reading of the request a parameter that
+  undoes it; simplify once, build all variants from that body;
+- booleans come out clean when new faces either overlap old material for real (0.3 mm) or
+  coincide bit for bit — never "almost"; to redraw a region cut a box out and put a body in;
+- the facet count follows from a tolerance (0.03 mm), and `simplify_no_crossings` repairs the
+  fold-overs a plain simplification leaves in features thinner than the tolerance;
+- stepped lettering is smoothed as a solid (`smooth_solid`), not as a height map;
+- `reweld()` after every boolean, `crossings()` = 0 after every stage, the layer check in
+  every printing position, and a slicer's `--info` on the written file.
+
 ## 8. Verification — mandatory before handing over a file
 
 1. Own check in the script: every oriented edge exactly once and its reverse
@@ -560,6 +622,12 @@ FreeCAD gotchas:
 9. `fc_overhang.py` on every part in its print orientation: only the expected rows remain
    (section 2). Sliding inserts: the stop is proven both ways and the withdrawal path is
    clear (section 3). Route C: the variant sweep passed and its limits are written down.
+10. Meshes (route D, and any STL with fine engraving): `mesh_rework.py check` — 0 bad edges,
+    parts and genus as designed, 0 really crossing pairs, and the **layer-by-layer check in the
+    printing position**, compared with the part before the change. A CAD mesh kernel's
+    "self-intersections" on thin facets are settled by `crossings()`, not by its repair tools.
+11. Decoration: removed volume = area × depth; a 2D layout or close-up of every decorated face
+    was read; what the drawing lost at this size is listed.
 Report honestly: numbers from the check output, not "should be fine". When a later check
 shows that something already handed over was wrong, say so, fix it and name the files.
 
@@ -640,6 +708,12 @@ shows that something already handed over was wrong, say so, fix it and name the 
 12. Conditions the user states for a variant ("the lock hole stays", "the window as far back
     as possible") become formulas or checks in the model, and the answer reports each one
     with its number and with what limits it.
+13. **Several variants on the table are the owner's choice to make**: build each as its own
+    file, keep a table (file, what differs, how it prints), record which ones the owner has
+    seen and which were only built, and do not retire one because a newer exists.
+14. A slicer project (`.3mf`) in the folder tells the printer **and the settings that decide
+    what detail survives** (wall generator classic / Arachne, line width, layer, supports):
+    read them before promising thin ridges or raised hairlines.
 
 ## Environment pitfalls (Windows)
 
@@ -657,6 +731,9 @@ shows that something already handed over was wrong, say so, fix it and name the 
 - Long bash heredocs (≳80 lines of Python) fail in Claude Code's bash tool with "unexpected EOF while
   looking for matching quote": write the patch / diagnostic script to the scratchpad with the Write
   tool and run it with a path argument.
+- The mesh route needs the system Python's packages (`python -B`, not `-I`, which hides the user
+  site-packages; FreeCAD's Python has no shapely / manifold3d). If `pip install` is refused, work with
+  what is installed and say what is missing.
 - Boolean-heavy sweeps (20–30 parameter variants of an assembly) outlast a foreground tool call: run
   them in the background, print one line per variant, and tell the user the result when it arrives.
 - Project folders on a shared cloud drive are opened on other machines under other drive letters:
