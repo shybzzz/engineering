@@ -1,6 +1,6 @@
 ---
 name: printable-3d-model
-description: Design and generate 3D models for FDM printing (STL/STEP/3MF) from code — accessories for existing objects (trays, boxes, stands, lids), parametric parts with engraved text/logos, and multi-part printed mechanisms (carriages, guides, wheels, brackets, holders with a sliding key) built with a parametric FreeCAD generator, or delivered as a native FreeCAD document (PartDesign + Spreadsheet) the owner edits in the GUI; reworking an existing print mesh (a received or voxel STL: new lug, recut pocket, smoother lettering, justified triangle count) and decorating a face with the owner's ornament or line art (deboss, relief, fine grooves, a band around a rim); manifold checks, support-free design rules (also for parts printed standing on an end or on a long edge), assemblability, fit-test coupons, previews, dimensioned sections and slicer hand-off. Use when the user asks to "make/create a 3D model for printing", "generate an STL", "make a tray/box/stand for …", "make a parametric FreeCAD model", "make the next variant of the model", "prepare for printing", "measure this STL/STEP", "why does the slicer say non-manifold", "will it fit on the bed", "the printed part is too tight/loose/rubs/needs supports", "this overhang will not print", "make the lettering smoother", "make the ring / lug printable", "so that it can be printed on its edge", "add this ornament / drawing to the side", "too many triangles", or when STL/STEP/3MF/FCStd files must be inspected, scaled or arranged without mesh libraries. Ukrainian triggers: «зроби/створи 3D-модель для друку», «згенеруй STL», «зроби лоток/бокс/підставку під …», «зроби параметричну модель у FreeCAD», «створи наступний варіант моделі», «підготуй до друку», «виміряй STL», «чому non-manifold», «чи влізе на столик», «деталь туга/болтається/треться/потребує підтримок», «тут нависання, без підтримок не надрукується», «зроби напис плавнішим», «зроби вушко / кільце без нависання», «щоб можна було друкувати на ребрі», «додай цей орнамент / малюнок на бік», «забагато трикутників».
+description: Design and generate 3D models for FDM printing (STL/STEP/3MF) from code — accessories for existing objects (trays, boxes, stands, lids), parametric parts with engraved text/logos, and multi-part printed mechanisms (carriages, guides, wheels, brackets, holders with a sliding key) built with a parametric FreeCAD generator, or delivered as a native FreeCAD document (PartDesign + Spreadsheet) the owner edits in the GUI; reworking an existing print mesh (a received or voxel STL: new lug, recut pocket, smoother lettering, justified triangle count) and decorating a face with the owner's ornament or line art (deboss, relief, fine grooves, a band around a rim); manifold checks, support-free design rules (also for parts printed standing on an end or on a long edge), assemblability, fit-test coupons, previews, dimensioned sections and slicer hand-off; splitting a plate STL that holds several parts into one STL per part without taking the parts to pieces, with a bit-for-bit proof that nothing changed. Use when the user asks to "make/create a 3D model for printing", "generate an STL", "make a tray/box/stand for …", "make a parametric FreeCAD model", "make the next variant of the model", "prepare for printing", "measure this STL/STEP", "why does the slicer say non-manifold", "will it fit on the bed", "the printed part is too tight/loose/rubs/needs supports", "this overhang will not print", "make the lettering smoother", "make the ring / lug printable", "so that it can be printed on its edge", "add this ornament / drawing to the side", "too many triangles", "split this STL into separate parts", "one STL per part", "the slicer takes the part to pieces when I split it to objects", "did any dimension change", or when STL/STEP/3MF/FCStd files must be inspected, scaled or arranged without mesh libraries. Ukrainian triggers: «зроби/створи 3D-модель для друку», «згенеруй STL», «зроби лоток/бокс/підставку під …», «зроби параметричну модель у FreeCAD», «створи наступний варіант моделі», «підготуй до друку», «виміряй STL», «чому non-manifold», «чи влізе на столик», «деталь туга/болтається/треться/потребує підтримок», «тут нависання, без підтримок не надрукується», «зроби напис плавнішим», «зроби вушко / кільце без нависання», «щоб можна було друкувати на ребрі», «додай цей орнамент / малюнок на бік», «забагато трикутників», «розділи STL на деталі», «окрема деталь в окремому STL», «слайсер розбирає деталь на куски», «перевір, чи змінилися розміри».
 ---
 
 # Printable 3D model: from measurement to a file the slicer accepts
@@ -23,6 +23,11 @@ next to this file in `scripts/`:
 - `scripts/stl_bodies.py` — split any STL (e.g. a print-in-place thing from Thingiverse) into its
   bodies and draw coloured sections at given heights / X positions; needs trimesh + matplotlib from
   the user site-packages, so run it with `python -P -E` (not `-I`).
+- `scripts/stl_split_parts.py` — a plate STL with several parts → one STL per part: shells that touch
+  or are sunk into each other stay together (gap table, preview with one colour per part, original
+  triangle records copied untouched); numpy + scipy + trimesh + rtree, `python -P -E` (section 1a).
+- `scripts/stl_same.py` — proves that derived STL files hold exactly the triangles of an original,
+  bit for bit (numpy only, `python -P -E`); the answer to "did any dimension change?".
 - `scripts/fc_svg.py` — SVG logo → FreeCAD solid for a deboss/emboss without `importSVG` (which
   fails headless on traced paths): path parser, holes by nesting, stroke thickening for line art
   (`min_stroke`), `spark_mark()`, `place_on_plane()` for leaning faces. Self-test: `python.exe -B fc_svg.py`.
@@ -105,6 +110,53 @@ Before writing code, establish and record in a `PARAMS` block (route A) or
   changed zone.
 - `BoundBox` is loose on rounded faces (0.2–0.3 mm on a torus) and a round bottom has no
   vertex at its lowest point: take sizes and extremes from `shape.tessellate(0.01)`.
+
+## 1a. A plate STL with several parts — one file per part
+
+A downloaded "plate" holds several parts in one STL, and each part is often drawn as several
+closed shells that touch or are pushed into each other (a lug on a frame, a plate laid on a
+wall). A slicer's "split to objects" splits by shell, so the parts come apart. The rule to
+apply is the owner's: **a gap separates parts; what touches is one part.**
+
+1. Dry run: `python -P -E scripts/stl_split_parts.py <plate.stl> <out_dir> --png <tmp>/parts.png`.
+   Read the table and the picture before writing anything:
+   - joined pairs should show gaps of 0–0.02 mm (authors leave hairlines) and separate parts
+     several millimetres — two groups far apart, with the default `--tol 0.2` between them. A
+     `CHECK` line (a gap of 0.2–1 mm) means the file does not answer the question: show the
+     preview and ask (a print-in-place joint is two parts by this rule, and the owner may want
+     both in one file);
+   - overlapping bounding boxes say nothing: two U-frames nested into each other 7 mm apart
+     are two parts;
+   - a shell sunk into another one without touching its surface, or a cavity drawn as a shell
+     with inverted normals, is joined by the inside test.
+2. `--write` copies the original 50-byte triangle records into `<name>_part<N>.stl`, numbered
+   left to right: no coordinate, normal or position changes. New files in a new folder
+   (`parts/`); the source stays.
+3. Prove it: `python -P -E scripts/stl_same.py <plate.stl> <part files>` → every triangle found
+   bit for bit and `identical to the original: True`; then a slicer's `--info` on every file.
+   Answer "did any size change?" with this output, not with rounded bounding boxes.
+4. Hand-off, in the answer: a table part → what it looks like → size → shells; the smallest gap
+   between parts; that the parts keep the plate's coordinates; and that files with several
+   shells (`number_of_parts > 1` is expected for them) must **not** be split to objects again
+   — the slicer prints touching and overlapping shells as one body.
+
+Do not union the shells unless asked: a boolean changes the mesh, the bit-for-bit proof is
+gone, and shells 0.01 mm apart stay separate anyway.
+
+Pitfalls met on the way:
+
+- **Shell counts differ by tool.** Connecting triangles through shared *vertices* (`stl_info.py
+  --parts`, `stl_split_parts.py`) gives fewer shells than through shared *edges*
+  (`trimesh.split`, a slicer's `number_of_parts`): closed bodies that meet on one edge or
+  vertex count as one. Such an edge carries four triangles and shows as "bad edges" in an
+  edge check while the slicer says `manifold = yes`. It comes from the source: report it,
+  do not repair it silently.
+- `trimesh.proximity.closest_point(mesh, points)` with every sample point of a big shell
+  allocates candidates × points (5 GB for a 136k-facet shell and 200k points). Take the
+  sampled KD-tree distance first and refine only the few hundred closest points.
+- Sampled distances alone miss a small contact patch and shells that cross each other: the
+  exact refinement and the inside test need `rtree`. Without it the script warns, and the
+  preview decides.
 
 ## 2. Design rules for FDM — support-free by design
 
@@ -628,6 +680,8 @@ FreeCAD gotchas:
     "self-intersections" on thin facets are settled by `crossings()`, not by its repair tools.
 11. Decoration: removed volume = area × depth; a 2D layout or close-up of every decorated face
     was read; what the drawing lost at this size is listed.
+12. A plate split into parts (section 1a): `stl_same.py` says `identical to the original: True`,
+    every part file is `manifold = yes`, and each file has the number of shells the table shows.
 Report honestly: numbers from the check output, not "should be fine". When a later check
 shows that something already handed over was wrong, say so, fix it and name the files.
 
@@ -725,7 +779,8 @@ shows that something already handed over was wrong, say so, fix it and name the 
 - Slicers have CLIs: `prusa-slicer-console.exe`, `bambu-studio.exe`,
   `orca-slicer.exe` (`--help` for flags); PrusaSlicer `--info` is the handiest
   manifold check.
-- `python -I` hides the user site-packages (trimesh, matplotlib); use `python -P -E` for scripts that
+- `python -I` hides the user site-packages (trimesh, matplotlib, and numpy itself when it was
+  installed with `pip --user`: `ModuleNotFoundError: No module named 'numpy'`); use `python -P -E` for scripts that
   need them while still keeping the data folder off `sys.path`. FreeCAD's own Python has numpy, PIL,
   matplotlib, scipy but no trimesh.
 - Long bash heredocs (≳80 lines of Python) fail in Claude Code's bash tool with "unexpected EOF while
