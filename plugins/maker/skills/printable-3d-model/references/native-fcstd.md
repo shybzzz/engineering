@@ -25,6 +25,16 @@ self-test at the bottom is a complete miniature generator; read it first.
   the fallback. When helpers are moved into a shared module for the second generator, prove
   the refactor by regenerating the first model into scratch and comparing volumes — do not
   overwrite the first model to test it.
+- **A folder per variant, from the second variant on**: `<n>_<name>/` holding that variant's
+  FCStd, its exports, its `renders/` and its own notes file; the number is the order of
+  appearance. The root keeps the map of variants (folder, model, what it is, printed or not,
+  which one is current), the rules shared by all, `tools/` and the slicer project when one
+  project holds parts of several variants. Sorting later is cheap but touches more than the
+  files: usage lines in tool docstrings, default paths inside tools, every command in the
+  notes. After the move run each tool once with the new paths, writing into scratch, and
+  compare an export with the installed one — and tell the owner that the slicer project stores
+  only the names of its source files, so a reload may ask where they went. Backups FreeCAD
+  left next to a model (`.FCBak`) move with it.
 - STEP / STL / slicer projects / renders are derived: say which ones are stale after a
   change and regenerate the ones you own.
 - Derived files of different models carry the same body names (`Holder.stl`, `Key.stl`):
@@ -37,7 +47,9 @@ self-test at the bottom is a complete miniature generator; read it first.
 - Naming: plain names are positive distances (`plate_t`, `wall`, `key_w`); **signed
   coordinates carry their axis as a prefix** (`y_front`, `z_crest`, `u_top`, `w_top`).
   Parameters shared with a sibling model keep the same names. Angles are stored with the
-  unit (`15 deg`) and trig takes degrees.
+  unit (`15 deg`) and trig takes degrees. FreeCAD refuses an alias that is a unit, a constant
+  or a cell name (`l`, `t`, `h`, `s`, `m`, `g`, `W`, `N`, `V`, `min`, `e`, `pi`, `A1`) with a
+  bare "Invalid alias": use names of two words (`plate_t`).
 - **Layout rules are formulas**, so the model re-lays itself out when an input changes:
   `min(a; b)` / `max(a; b)` (semicolon!) express "as far back as the insertion path allows",
   "at least the floor thickness", and so on. Example: a guide positioned by
@@ -90,6 +102,24 @@ edge references renumber). Prefer geometry that is part of a profile or a cut:
   symmetric about the sketch plane and stop ~1° short of both ends, so the cut never ends
   on an existing edge. An attachment rotation above 180° is normalised with a flipped axis:
   rotate about the opposite axis by the complementary angle instead.
+- **Rounding a corner of a sketch outline in place**: an arc of radius r tangent to both edges
+  starts `t = r / tan(corner angle / 2)` before the corner; keep t (and the arc centre) as
+  derived aliases and assert that the tangent lengths of the two corners of one edge fit on
+  it. When two inputs may become equal and the edge between the corners vanishes (a channel
+  that widens from `w1` to `w2`), the arcs degenerate: the generator builds that case without
+  arcs, and in the saved document the sketch **breaks and does not recover** when the value is
+  put back — write the forbidden equality into the notes.
+- **Material left standing inside a pocket** (a band across a channel) is an inner loop of the
+  pocket's profile. Its position must be derived from whatever bounds the outer loop on that
+  side (`gap` behind the end of the neighbouring cut), not from an independent input: once an
+  edit pushes the island across the outline the pocket is cut by even-odd — nothing at all,
+  an extra pocket outside, or an invalid body — and in the first two cases every object stays
+  valid. Trim the band's free edges with separate small pockets drawn in a plane square to
+  the band's ends, so their shape does not depend on the band's length.
+- **A flat outline with a sloped floor**: `pocket(..., upto=<datum plane>)` (Type `UpToFace`
+  on a `PartDesign::Plane`) works headless in 1.0 and follows the sheet. The outline must lie
+  wholly on the side the cut goes to; where the plane rises above the sketch plane the feature
+  fails with "does not change the solid".
 - `feature()` tries both directions and keeps the one that really adds / removes material,
   then asserts "valid, one solid" after every step — a failed feature stops the build at
   its own name.
@@ -119,6 +149,19 @@ edge references renumber). Prefer geometry that is part of a profile or a cut:
   (with the reason: "at 12° there is no room left for the hole in front of the window").
   Repeat the sweep after a change that touches many formulas, and note which list predates
   it.
+- **Two sweeps, not one.** Through the generator (its pre-checks refuse a bad combination with
+  a message that names the parameter and the remedy — a refusal is a result to record), and
+  through `set_aliases` on the saved document, which is what the owner will do and where no
+  pre-check runs. For the second one **open a fresh copy for every case**: one degenerate
+  case leaves a sketch broken for all the cases after it, and they then report nonsense.
+- **Valid is not the same as right**: after every case compare `feature_volumes()` with the
+  formulas or with the list of the unedited document ("the channel pocket removes about
+  490 mm³"). A body that reports no problems while a pocket has stopped cutting was found only
+  because its volume had grown.
+- Measuring solids of the sweep (a slab that isolates a band, a probe along a channel) are
+  built from the parameters too and in some variants touch neighbouring geometry: "three
+  solids", "blocked by 0.003 mm³". Look at each such line or list the variant as unverified
+  — do not wave a nonzero away as an artefact in the notes.
 - A sweep of 20–30 variants with booleans takes longer than a foreground tool call allows:
   run it in the background, one result line per variant, and report when it finishes.
 - A question ("what happens if we lower the wedge?") is answered by a sweep on a scratch
@@ -131,6 +174,13 @@ coordinate frames; print orientation and line width; what was verified (with num
 parameter values that pass and the limits that fail; decisions taken on the owner's behalf
 that they have not yet confirmed, each with its date; what is *not* done (no slicer project,
 never printed, unknown mating dimensions).
+
+With several variants the notes are sorted like the files: the root file holds what is common
+(terms, the map of variants with their state, print rules, commands with `<folder>` /
+`<name>` placeholders, conventions) and each variant's folder holds its own description,
+written as the differences from the variant before it. Name that reading chain in the root
+file, and say there that the folder notes must be read before work on a variant: a model that
+is opened by a console tool does not pull its folder's notes into the session by itself.
 
 ## 8. FreeCAD specifics met on this route
 

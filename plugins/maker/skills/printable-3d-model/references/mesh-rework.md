@@ -216,6 +216,10 @@ vanish is redrawn at stroke width as a named interpretation.
 4. `layer_overhang` in **every printing position** the file is meant for (`up=`), split by
    place with `where=`; compare with the source mesh: "flagged 277 → 68 mm², what is left is …".
    A facet-angle test misses rings that start in mid-air and the feet of letters.
+   The flagged area is small for a thin edge that grows sideways (under 1 mm² for a band whose
+   edge ran 1–2 mm ahead of its support): for those read `max_tip_mm` and `worst_tips` (kind
+   `tip`: the lines end in the air) against `max_bridge_span_mm` (kind `bridge`: they land on
+   both sides), at the layer height the part is printed with.
 5. What changed and what did not: bounding box, volume removed = area × depth for engraving,
    deviation outside the redrawn zones within the tolerance.
    A local change is proven **by volumes, not by vertices**: `removed = src − res`,

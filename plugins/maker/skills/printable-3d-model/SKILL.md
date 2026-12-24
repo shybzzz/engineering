@@ -1,6 +1,6 @@
 ---
 name: printable-3d-model
-description: Design and generate 3D models for FDM printing (STL/STEP/3MF) from code — accessories for existing objects (trays, boxes, stands, lids), parametric parts with engraved text/logos, and multi-part printed mechanisms (carriages, guides, wheels, brackets, holders with a sliding key) built with a parametric FreeCAD generator, or delivered as a native FreeCAD document (PartDesign + Spreadsheet) the owner edits in the GUI; reworking an existing print mesh (a received or voxel STL: new lug, recut pocket, smoother lettering, justified triangle count) and decorating a face with the owner's ornament or line art (deboss, relief, fine grooves, a band around a rim); manifold checks, support-free design rules (also for parts printed standing on an end or on a long edge), assemblability, fit-test coupons, previews, dimensioned sections and slicer hand-off; splitting a plate STL that holds several parts into one STL per part without taking the parts to pieces, with a bit-for-bit proof that nothing changed. Use when the user asks to "make/create a 3D model for printing", "generate an STL", "make a tray/box/stand for …", "make a parametric FreeCAD model", "make the next variant of the model", "prepare for printing", "measure this STL/STEP", "why does the slicer say non-manifold", "will it fit on the bed", "the printed part is too tight/loose/rubs/needs supports", "this overhang will not print", "make the lettering smoother", "make the ring / lug printable", "so that it can be printed on its edge", "add this ornament / drawing to the side", "too many triangles", "split this STL into separate parts", "one STL per part", "the slicer takes the part to pieces when I split it to objects", "did any dimension change", or when STL/STEP/3MF/FCStd files must be inspected, scaled or arranged without mesh libraries. Ukrainian triggers: «зроби/створи 3D-модель для друку», «згенеруй STL», «зроби лоток/бокс/підставку під …», «зроби параметричну модель у FreeCAD», «створи наступний варіант моделі», «підготуй до друку», «виміряй STL», «чому non-manifold», «чи влізе на столик», «деталь туга/болтається/треться/потребує підтримок», «тут нависання, без підтримок не надрукується», «зроби напис плавнішим», «зроби вушко / кільце без нависання», «щоб можна було друкувати на ребрі», «додай цей орнамент / малюнок на бік», «забагато трикутників», «розділи STL на деталі», «окрема деталь в окремому STL», «слайсер розбирає деталь на куски», «перевір, чи змінилися розміри».
+description: Design and generate 3D models for FDM printing (STL/STEP/3MF) from code — accessories for existing objects (trays, boxes, stands, lids), parametric parts with engraved text/logos, and multi-part printed mechanisms (carriages, guides, wheels, brackets, holders with a sliding key, cable channels with a retaining bridge and cable-tie slots) built with a parametric FreeCAD generator, or delivered as a native FreeCAD document (PartDesign + Spreadsheet) the owner edits in the GUI; reworking an existing print mesh (a received or voxel STL: new lug, recut pocket, smoother lettering, justified triangle count) and decorating a face with the owner's ornament or line art (deboss, relief, fine grooves, a band around a rim); manifold checks, support-free design rules (also for parts printed standing on an end or on a long edge), assemblability, fit-test coupons, previews, dimensioned sections and slicer hand-off; splitting a plate STL that holds several parts into one STL per part without taking the parts to pieces, with a bit-for-bit proof that nothing changed. Use when the user asks to "make/create a 3D model for printing", "generate an STL", "make a tray/box/stand for …", "make a parametric FreeCAD model", "make the next variant of the model", "prepare for printing", "measure this STL/STEP", "why does the slicer say non-manifold", "will it fit on the bed", "the printed part is too tight/loose/rubs/needs supports", "this overhang will not print", "the bridge prints badly, make it gentler", "add a cable channel / holes for a cable tie", "make these corners smooth", "too many variants, sort them into folders", "make the lettering smoother", "make the ring / lug printable", "so that it can be printed on its edge", "add this ornament / drawing to the side", "too many triangles", "split this STL into separate parts", "one STL per part", "the slicer takes the part to pieces when I split it to objects", "did any dimension change", or when STL/STEP/3MF/FCStd files must be inspected, scaled or arranged without mesh libraries. Ukrainian triggers: «зроби/створи 3D-модель для друку», «згенеруй STL», «зроби лоток/бокс/підставку під …», «зроби параметричну модель у FreeCAD», «створи наступний варіант моделі», «підготуй до друку», «виміряй STL», «чому non-manifold», «чи влізе на столик», «деталь туга/болтається/треться/потребує підтримок», «тут нависання, без підтримок не надрукується», «перемичка погано друкується, зроби пологіше», «зроби канавку під дроти / отвори під стяжку», «зроби ці кути плавними», «забагато варіантів, розсортуй по папках», «зроби напис плавнішим», «зроби вушко / кільце без нависання», «щоб можна було друкувати на ребрі», «додай цей орнамент / малюнок на бік», «забагато трикутників», «розділи STL на деталі», «окрема деталь в окремому STL», «слайсер розбирає деталь на куски», «перевір, чи змінилися розміри».
 ---
 
 # Printable 3D model: from measurement to a file the slicer accepts
@@ -33,15 +33,16 @@ next to this file in `scripts/`:
   (`min_stroke`), `spark_mark()`, `place_on_plane()` for leaning faces. Self-test: `python.exe -B fc_svg.py`.
 - `scripts/fc_pd.py` — route C helpers: a Spreadsheet of inputs + derived formulas (`start`), a sketch
   builder that binds every vertex to aliases (`SB.loop/circle/arrow/flared_hole/rounded_rim`),
-  `pad/pocket/groove`, datum planes along a slope (`tilted_plane`, `slope_plane`), frozen outlines
-  (`static_wires`), `set_aliases` + `problems` for variant tests, `save`. Self-test: `python.exe -B fc_pd.py`.
+  `pad/pocket/groove` (`pocket(upto=<datum plane>)` for a sloped floor), datum planes along a slope
+  (`tilted_plane`, `slope_plane`), frozen outlines (`static_wires`), `set_aliases` + `problems` +
+  `feature_volumes` for variant tests, `save`. Self-test: `python.exe -B fc_pd.py`.
 - `scripts/fc_overhang.py` — lists the faces of an FCStd body or a STEP that overhang for a given "up"
   direction (`--up 0,1,0 --limit 44`); also `overhangs(shape, up, limit)`. Self-test: no arguments.
 - `scripts/fc_section.py` — `section()`: cut shapes with any plane and draw the cut on a millimetre
   grid, mating parts in contrasting colours — the picture users mark their changes on.
 - `scripts/mesh_rework.py` — route D, system Python (numpy, scipy, shapely, manifold3d, PIL, rtree): STL io
   for million-facet files, `check` (edges, parts, genus, really crossing facets, layer-by-layer overhang for
-  any `--up`), `simplify` with a tolerance and no fold-overs, `reweld`, `smooth_solid` (stepped lettering),
+  any `--up`: flagged area, the longest free tip and the widest bridge), `simplify` with a tolerance and no fold-overs, `reweld`, `smooth_solid` (stepped lettering),
   `line_art` / `fit_scale` (SVG drawings as relief or grooves), `prism_rounded`; sources that touch
   themselves along an edge (`pinched_edges`, `reweld(pinched=n)`), wire / pin probes (`sweep`, `elbow_path`).
   Self-test: no arguments.
@@ -245,6 +246,30 @@ looks towards the bed:
   takes the same flanks on its nose with a truncated tip (≥ 1 mm flat, 0.5 mm short of the
   apex): the flanks become the stop faces, and on a mate printed lying flat they are plain
   45° chamfers rising from the bed.
+- **An edge that starts in the air is judged by how far each layer reaches past the one below,
+  not by the angle of its face and not by flagged area.** A band left across a channel on a
+  leaning face (a retaining bridge over a cable groove, the channel running upwards in the
+  print) begins over the open channel and is built from the two channel walls towards the
+  middle. Its lower edge drawn as a shallow arc (1 mm of rise over a 7.6 mm channel) had an
+  edge *face* 50–56° from the bed: `fc_overhang.py` listed nothing and the layer check flagged
+  0.5 mm² — yet the layers that closed it ended in free tips 0.8–2.0 mm long, and the owner's
+  verdict on the print was "so-so". Check: export the body as STL and run
+  `mesh_rework.py check --up <dir> --layer <the slicer's layer>`; read `max_tip_mm` / `worst_tips` (kind `tip` = every line ends
+  in the air; kind `bridge` = lines land on both sides, `max_bridge_span_mm`) next to the same
+  figures of the part without the feature — whatever the feature adds is the defect.
+- **Shape of such an edge: a steep arch with a short flat top.** Straight flanks that leave both
+  supports so that each layer moves sideways by no more than one layer height, up to a top
+  that is a true bridge a few millimetres wide (the owner chose 4 mm; a pointed arch needs
+  more length along the face). A round arc always ends flatter than that near its crown. Set the
+  flank angle in the side view taken along the bed (across the channel left to right, print
+  height up): 45° there = one layer height sideways per layer. On a face leaning 50° the same
+  flank is 52.5° from the across direction when drawn in the plane of the face (tan = 1 /
+  sin 50°) and its true angle to the bed is 37.5° — neither is the number to judge, so derive
+  the rise along the face from the first one. The arch takes length along the face: assert in the generator
+  that enough of the band is left at its middle (≥ 1.5 mm) and name the parameters that give
+  room. Rounding the crown corners on request flattens two or three layers again — give the
+  radius its own parameter and say what it costs. State the bridged span in the answer: it is
+  the one stretch printed over air.
 - **A wall leaning over the bed** (the back of a pocket in an inclined block): make the
   block solid down to the base, or give its back a slope ≥ 45° from the bed that lands on
   the base with a concave arc. Blocks grow out of a plate with concave arcs on every side
@@ -482,6 +507,30 @@ part** (wheel, bearing, bushing, nut, screw):
   a layer. Retaining teeth and a closed floor in such a channel go completely (a gauge pin must
   pass). Prove it with a wire probe on the mounting surface and report the fan of exit directions
   per wire diameter (`mesh_rework.sweep` / `elbow_path`, or the same solids in the B-rep kernel).
+- **A channel for a bundle of wires, closed by a band**: ask for the number of wires and their
+  outer diameter before sizing — a tunnel sized by eye (7.6 × 2.15 mm) did not take five wires.
+  With the diameter unknown, build to what the body allows and say what fits ("five wires up to
+  Ø2 in one row"). Retain the bundle with a band of the body's own material left uncut across
+  the channel, flush with the surface (an island in the pocket's profile) — the owner preferred
+  it to square retaining tabs — placed where taut wires would otherwise rise out of the channel
+  (over a concave stretch between two points that hold them). The wires are then **threaded,
+  not laid in**: a connector or ferrule will not pass, so they go in before they are terminated
+  — say so. Height comes from raising the surface the band lies in or thinning the band (≥ two
+  lines), width only from where no wall holds a component: start the wider part behind the
+  retaining zone, with neck walls that lean ≥ 45° in the print orientation, and prove by volume
+  what is left of each retaining surface ("shoulders 99.8 %, stop wall 100 %"). Probes: a bar
+  with the bundle's section along the whole path collides with nothing, and the same bar 0.3 mm
+  taller hits the band.
+- **Slots for a cable tie**: tie section + 0.3 mm a side (1.6 × 5.6 for a 1 × 5 tie), through
+  the plate on both sides of the bundle; round the long edges the strap bends over (R1) and
+  leave the short ends sharp. On the far side join the slots with a groove one strap thickness
+  + 0.3 deep, so the strap lies under the surface; prove with the solid of whatever moves there
+  (a sliding insert at every step of its path) that nothing enters the groove. If that face
+  sits on a mounting surface, the strap goes in **before the part is mounted** — say so. Slots
+  much further apart than the bundle is wide make the strap a shallow roof that presses weakly:
+  place them next to the bundle unless the owner marked the positions. A groove wall that faces
+  the bed in the print orientation leans 45°; where the groove crosses a thin rim it leaves
+  whole segments or nothing (assert it — 0.5 mm horns are the default accident).
 - When the user asks for rounded cable edges, **no edge may be silently skipped**: select the edges by
   geometry (top lips, crossing/exit top edges, turn corners, exit edges on the outer face, slot
   exits, notches), fillet in stages with a per-stage radius retry (0.8 → 0.6 → 0.5 → 0.4 → 0.3 → 0.2),
@@ -644,7 +693,11 @@ FreeCAD gotchas:
   change the Spreadsheet instead (`set_aliases`); a "next variant" is a new FCStd with its
   own generator, the previous model stays untouched;
 - a variant sweep (`set_aliases` → `problems()` → fit checks) over every input proves the
-  document survives the owner's edits; record what passed and the first value that breaks.
+  document survives the owner's edits; record what passed and the first value that breaks;
+  a fresh copy of the document for every case, and `feature_volumes()` beside `problems()`:
+  a pocket whose island has crossed its outline stays "valid" and cuts the wrong thing;
+- from the second variant on, each variant lives in its own folder with its exports, renders
+  and notes.
 
 ## 7b. Route D — reworking an existing mesh
 
@@ -695,7 +748,9 @@ FreeCAD gotchas:
    prove nothing about the file — a key documented as "exported lying flat" sat in its STEP
    in the assembled position until a read-back caught it.
 9. `fc_overhang.py` on every part in its print orientation: only the expected rows remain
-   (section 2). Sliding inserts: the stop is proven both ways and the withdrawal path is
+   (section 2). A band, lug or lip that starts in the air: `max_tip_mm` of the layer check on
+   the exported STL, at the slicer's layer height, is no larger than for the part without it.
+   Sliding inserts: the stop is proven both ways and the withdrawal path is
    clear (section 3). Route C: the variant sweep passed and its limits are written down.
 10. Meshes (route D, and any STL with fine engraving): `mesh_rework.py check` — 0 bad edges,
     parts and genus as designed, 0 really crossing pairs, and the **layer-by-layer check in the
@@ -771,6 +826,11 @@ shows that something already handed over was wrong, say so, fix it and name the 
    evidence. If nothing in the folder matches, stop and say so with the numbers ("the picture is
    ~3:4 with four holes, this part is 35 × 101 with two") — the message may belong to another
    part or another session — and change nothing.
+   **A mark that draws a feature the model already has** usually means it cannot be seen in that
+   view: an edge lying over a surface of the same slope gets the same shade (an arch over a
+   channel floor seen from above). Say that it is there and show the view in which it shows
+   before "adding" it; when the owner then takes that part of the request back ("don't move
+   it, maybe just round the corners"), make the smallest change that sentence allows.
 7. **Words name shapes, not parts**: "heel" (п'ятка) was used for any 45° stop under a part,
    "ears" (вуха) for retaining cheeks, "mount/attachment" (кріплення) for the hinge zone, "lower /
    upper blockers" for the front / back rests. If a word fits two bodies, render both readings or ask
@@ -793,10 +853,20 @@ shows that something already handed over was wrong, say so, fix it and name the 
     with its number and with what limits it.
 13. **Several variants on the table are the owner's choice to make**: build each as its own
     file, keep a table (file, what differs, how it prints), record which ones the owner has
-    seen and which were only built, and do not retire one because a newer exists.
+    seen and which were only built, and do not retire one because a newer exists. Five
+    variants side by side in one folder were "too many": give each its own numbered folder
+    (model, exports, renders, notes) and keep in the root only the map of variants, the shared
+    rules, the tools and the slicer project — `references/native-fcstd.md`, section 1.
 14. A slicer project (`.3mf`) in the folder tells the printer **and the settings that decide
     what detail survives** (wall generator classic / Arachne, line width, layer, supports):
-    read them before promising thin ridges or raised hairlines.
+    read them before promising thin ridges or raised hairlines. Read them **again when a print
+    is reported poor**: the profile may have changed since the notes were written (0.2 → 0.28 mm
+    layers: the same 45° edge now hangs 0.28 of a 0.42 mm line instead of 0.2), and the plates
+    of the project show which variants have been laid out for printing.
+15. **A rounding that has no room is built anyway and reported with its size**: R2 on both ends
+    of a wall 2.8 mm long moves each corner by 0.16 mm — smooth in a viewer, less than half a
+    line in the print. Give the deviation and what would make it visible (a longer wall), so the
+    owner does not look for it on the part.
 
 ## Environment pitfalls (Windows)
 

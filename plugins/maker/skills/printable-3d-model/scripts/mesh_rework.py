@@ -31,7 +31,7 @@ import os, re, json, struct, time, itertools
 import numpy as np
 import manifold3d as m3
 from scipy import ndimage
-from shapely.geometry import Polygon, box as sbox
+from shapely.geometry import Point, Polygon, box as sbox
 from shapely.ops import unary_union
 from shapely import affinity
 from PIL import Image, ImageDraw
@@ -302,12 +302,33 @@ def turned(M, up):
     return manifold_from(w, t)
 
 
+def _hang(q, carried, allow):
+    """How a flagged patch hangs. reach_mm: how far its farthest point lies from the layer below.
+    kind: "bridge" - that point lies between carried material, the lines land on both sides and
+    the reach is half the span; "tip" - it sticks out beyond what carries the patch, every line
+    ends in the air and the reach is the whole unsupported length; "mid-air" - nothing below."""
+    if carried.is_empty:
+        return {"reach_mm": None, "kind": "mid-air"}
+    pts = [Point(c) for c in np.asarray(q.exterior.segmentize(0.05).coords)[:-1]]
+    d = [carried.distance(c) for c in pts]
+    i = int(np.argmax(d))
+    foot = q.buffer(0.05).intersection(carried)
+    if foot.is_empty:
+        return {"reach_mm": round(float(d[i]) + allow, 2), "kind": "mid-air"}
+    kind = "bridge" if foot.convex_hull.buffer(0.01).contains(pts[i]) else "tip"
+    return {"reach_mm": round(float(d[i]) + allow, 2), "kind": kind}
+
+
 def layer_overhang(M, layer=0.2, limit_deg=45.0, min_area=0.05, up=None, where=None):
     """What a slicer flags: for every layer, the part of it lying further out than the layer
     below can carry (layer * tan(limit) + 0.03). Catches what a facet-angle test misses: a ring
     that starts in mid-air, feet of letters, ceilings of grooves on a vertical face.
     up: model direction that points up in the print (None = +z as modelled).
-    where(polygon) -> name: sort the flagged patches by place (e.g. by centroid)."""
+    where(polygon) -> name: sort the flagged patches by place (e.g. by centroid).
+    Every patch also says how it hangs (reach_mm, kind - see _hang). The flagged AREA is small
+    for a thin edge that starts in the air and grows sideways (a band across a channel on a
+    leaning face: 0.3-1.2 mm per layer was under 1 mm2 in all); read max_tip_mm and
+    max_bridge_span_mm for those, and compare them between the variants of the edge."""
     if up is not None:
         M = turned(M, up)
     reach = layer * np.tan(np.radians(limit_deg)) + 0.03
@@ -318,23 +339,30 @@ def layer_overhang(M, layer=0.2, limit_deg=45.0, min_area=0.05, up=None, where=N
     total, found, by_place = 0.0, [], {}
     for z in zs[1:]:
         cur = M.slice(float(z))
-        un = cs_to_shapely(cur - prev.offset(reach, m3.JoinType.Round, 2.0, 12))
+        grown = prev.offset(reach, m3.JoinType.Round, 2.0, 12)
+        flagged = [q for q in polygons(cs_to_shapely(cur - grown)) if q.area >= min_area]
+        carried = cs_to_shapely(grown) if flagged else None
         prev = cur
-        for q in polygons(un):
-            if q.area < min_area:
-                continue
+        for q in flagged:
             b = q.bounds
             total += q.area
             item = {"z_mm": round(float(z - layer / 2), 2), "area_mm2": round(q.area, 2),
                     "x_mm": [round(b[0], 1), round(b[2], 1)], "y_mm": [round(b[1], 1), round(b[3], 1)]}
+            item.update(_hang(q, carried, reach))
             if where is not None:
                 item["where"] = where(q)
                 by_place[item["where"]] = by_place.get(item["where"], 0.0) + q.area
             found.append(item)
     found.sort(key=lambda f: -f["area_mm2"])
     fb = first.bounds if not first.is_empty else (0, 0, 0, 0)
+    tips = sorted((f for f in found if f["kind"] == "tip"), key=lambda f: -f["reach_mm"])
+    spans = [2 * f["reach_mm"] for f in found if f["kind"] == "bridge"]
     out = {"layer_mm": layer, "limit_deg": limit_deg, "flagged_total_mm2": round(total, 1),
-           "patches": len(found), "worst": found[:8], "first_layer_mm2": round(first.area, 1),
+           "patches": len(found), "worst": found[:8],
+           "max_tip_mm": tips[0]["reach_mm"] if tips else 0.0, "worst_tips": tips[:5],
+           "max_bridge_span_mm": round(max(spans), 2) if spans else 0.0,
+           "mid_air_patches": sum(1 for f in found if f["kind"] == "mid-air"),
+           "first_layer_mm2": round(first.area, 1),
            "first_layer_box_mm": [round(fb[2] - fb[0], 2), round(fb[3] - fb[1], 2)]}
     if where is not None:
         out["flagged_by_place_mm2"] = {k: round(a, 1) for k, a in sorted(by_place.items())}
@@ -872,6 +900,20 @@ def _selftest():
     good &= ok("layer check flags the arms of a T", 35 < lc["flagged_total_mm2"] < 41
                and set(lc["flagged_by_place_mm2"]) == {"left", "right"}, "%.1f mm2" % lc["flagged_total_mm2"])
     good &= ok("the T lying on its back is clean", layer_overhang(T_, up=(0, -1, 0))["flagged_total_mm2"] == 0)
+    good &= ok("the arms of the T are tips 5 mm long", lc["max_tip_mm"] == 5.0 and lc["max_bridge_span_mm"] == 0.0,
+               "tip %.2f" % lc["max_tip_mm"])
+    # a lintel on two posts is a bridge (lines land on both sides); a thin band whose edge closes
+    # a 6 mm gap in steps of 1 mm per layer is under 1 mm2 of flagged area, and all of it is tips
+    gate = cube(0, 0, 0, 3, 4, 8) + cube(9, 0, 0, 12, 4, 8) + cube(0, 0, 8, 12, 4, 10)
+    lg = layer_overhang(gate)
+    good &= ok("a lintel on two posts is a 6 mm bridge", 5.9 <= lg["max_bridge_span_mm"] <= 6.0 and lg["max_tip_mm"] == 0.0,
+               "span %.2f" % lg["max_bridge_span_mm"])
+    walls = cube(0, 0, 0, 3, 4, 12) + cube(9, 0, 0, 12, 4, 12)
+    band = m3.Manifold.batch_boolean([cube(3, 0, 8 + 0.2 * i, 4 + i, 0.3, 12) + cube(8 - i, 0, 8 + 0.2 * i, 9, 0.3, 12)
+                                      for i in range(3)], m3.OpType.Add)
+    lb = layer_overhang(walls + band)
+    good &= ok("a thin edge growing 1 mm a layer: small area, 1 mm tips", lb["flagged_total_mm2"] < 1.5
+               and 0.95 <= lb["max_tip_mm"] <= 1.05, "%.1f mm2, tip %.2f" % (lb["flagged_total_mm2"], lb["max_tip_mm"]))
 
     # simplification with a bound
     S, info = simplify_no_crossings(M, 0.03, log=None)

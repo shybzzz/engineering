@@ -33,7 +33,7 @@ from FreeCAD import Vector as V, Placement, Rotation  # noqa: E402
 
 __all__ = ["P", "V", "Placement", "Rotation", "ev", "fx", "start", "body", "SB", "attach", "plane", "sketch", "check",
            "feature", "pad", "pocket", "groove", "tilted_plane", "slope_plane", "static_wires", "set_aliases",
-           "problems", "report", "save"]
+           "problems", "feature_volumes", "report", "save"]
 
 P = {}          # alias -> numeric value (angles in degrees)
 doc = None      # set by start()
@@ -52,6 +52,14 @@ def fx(expr):
     return re.sub(r"[A-Za-z_][A-Za-z0-9_]*", lambda m: "Spreadsheet." + m.group(0) if m.group(0) in P else m.group(0), str(expr))
 
 
+def _alias(sheet, cell, name):
+    try:
+        sheet.setAlias(cell, name)
+    except Exception:
+        raise ValueError("FreeCAD refuses the alias %r: it is a unit, a constant or a cell name "
+                         "(l, t, h, s, m, g, W, N, V, min, e, pi, A1 ...) - use a longer one, e.g. plate_%s" % (name, name))
+
+
 def start(name, inputs, derived, headers=("Parameter", "Value", "Description"), derived_title="Derived (formulas, do not edit)"):
     """New document with the Spreadsheet: inputs [(alias, value, comment)] on top, then the
     derived formulas [(alias, formula, comment)]. Fills P and returns the document. The sheet
@@ -68,11 +76,11 @@ def start(name, inputs, derived, headers=("Parameter", "Value", "Description"), 
         sheet.set(col + "1", text)
     row = 2
     for a, v, c in inputs:
-        sheet.set("A%d" % row, a); sheet.set("B%d" % row, str(v)); sheet.setAlias("B%d" % row, a); sheet.set("C%d" % row, c); row += 1
+        sheet.set("A%d" % row, a); sheet.set("B%d" % row, str(v)); _alias(sheet, "B%d" % row, a); sheet.set("C%d" % row, c); row += 1
     row += 1
     sheet.set("A%d" % row, derived_title); row += 1
     for a, f, c in derived:
-        sheet.set("A%d" % row, a); sheet.set("B%d" % row, "=" + f); sheet.setAlias("B%d" % row, a); sheet.set("C%d" % row, c); row += 1
+        sheet.set("A%d" % row, a); sheet.set("B%d" % row, "=" + f); _alias(sheet, "B%d" % row, a); sheet.set("C%d" % row, c); row += 1
     doc.recompute()
     for a, _, _ in derived:
         v = sheet.get(a)
@@ -236,10 +244,16 @@ def pad(b, name, sk, length, **props):
     return feature(b, "Pad", name, sk, True, Length=ev(length), exprs={"Length": length}, **props)
 
 
-def pocket(b, name, sk, depth=None, extra=None, **props):
+def pocket(b, name, sk, depth=None, extra=None, upto=None, **props):
     """Pocket: through all (depth None), by an expression, or by an expression plus a fixed
     `extra` mm the other way (TwoLengths) - use the extra when the cut would otherwise end
-    exactly on an existing face or edge."""
+    exactly on an existing face or edge. upto=<datum plane>: cut from the sketch plane to that
+    plane (UpToFace) - a flat outline with a sloped floor, e.g. the part of a channel drawn on a
+    top face that must end on the plane of a sloped floor. The whole outline must lie on the
+    side of the plane the cut goes to: where the plane rises above the sketch plane nothing is
+    cut and the feature fails."""
+    if upto is not None:
+        return feature(b, "Pocket", name, sk, False, Type="UpToFace", UpToFace=(upto, [""]), **props)
     if depth is None:
         return feature(b, "Pocket", name, sk, False, Type="ThroughAll", **props)
     if extra:
@@ -359,6 +373,21 @@ def problems(d):
     return out
 
 
+def feature_volumes(b):
+    """[(feature name, volume it added (+) or removed (-))] along the history of a body.
+    "No problems" after a Spreadsheet edit does not mean that every feature still cuts what it
+    was drawn for: a profile with an island (material left standing inside a pocket) whose
+    island has crossed the outer loop is cut by even-odd - too much, too little or nothing at
+    all - and every object stays valid. Compare these numbers with their formulas, or with the
+    same list taken before the edit."""
+    out, prev = [], 0.0
+    for o in b.Group:
+        if o.isDerivedFrom("PartDesign::Feature") and not o.Shape.isNull():
+            out.append((o.Name, o.Shape.Volume - prev))
+            prev = o.Shape.Volume
+    return out
+
+
 def report(*bodies):
     """Final recompute, validity check of every object and a one-line summary per body."""
     doc.recompute()
@@ -429,4 +458,46 @@ if __name__ == "__main__":
     FreeCAD.closeDocument(d.Name)
     d2 = FreeCAD.openDocument(out); d2.recompute()
     assert not problems(d2) and abs(float(d2.getObject("Spreadsheet").get("y_lo")) + 18) < 1e-9
+    FreeCAD.closeDocument(d2.Name)
+
+    # a pocket with an island and a pocket up to a datum plane; then what the owner's edits do to them
+    d = start("fc_pd_island", [("pl_w", 30, ""), ("pl_l", 40, ""), ("pl_t", 6, ""), ("cut_w", 12, ""), ("cut_from", 5, ""), ("cut_to", 30, ""),
+                               ("cut_d", 3, ""), ("isl_from", 14, "island start"), ("isl_len", 6, ""), ("tilt", "10 deg", ""),
+                               ("floor_w", 1, "sloped floor along its normal")], [])
+    B = body("Part")
+    sk, b = sketch(B, "PlateSketch", plane(B, "XY_Plane"))
+    b.loop([("0", "0"), ("pl_w", "0"), ("pl_w", "pl_l"), ("0", "pl_l")])
+    pad(B, "Plate", sk, "pl_t")
+    top = slope_plane(B, "Top", "0 deg", "pl_t")
+    sk, b = sketch(B, "ChannelSketch", top)
+    x0, x1 = "pl_w / 2 - cut_w / 2", "pl_w / 2 + cut_w / 2"
+    b.loop([(x0, "cut_from"), (x1, "cut_from"), (x1, "cut_to"), (x0, "cut_to")])
+    b.loop([(x0 + " + 3", "isl_from"), (x1 + " - 3", "isl_from"), (x1 + " - 3", "isl_from + isl_len"), (x0 + " + 3", "isl_from + isl_len")])
+    pocket(B, "Channel", sk, "cut_d")
+    sk, b = sketch(B, "SideSketch", top)
+    b.loop([("2", "5"), ("8", "5"), ("8", "15"), ("2", "15")])
+    pocket(B, "ToFloor", sk, upto=slope_plane(B, "Floor", "tilt", "floor_w"))
+    report(B)
+    inside = lambda lo, hi: max(0.0, min(hi, 30) - max(lo, 5))          # length of the island inside the outer loop
+    channel = lambda isl: -3 * (12 * 25 - 6 * inside(isl, isl + 6))
+    floor = lambda w_, tilt: -60 * (6 - w_ / math.cos(math.radians(tilt)) - 10 * math.tan(math.radians(tilt)))
+    fv = dict(feature_volumes(B))
+    assert abs(fv["Channel"] - channel(14)) < 1e-3 and abs(fv["ToFloor"] - floor(1, 10)) < 1e-3, fv
+    out = save(d, os.path.join(tempfile.gettempdir(), "fc_pd_island.FCStd"))
+    FreeCAD.closeDocument(d.Name)
+    for over, want in (({"isl_from": 20}, True), ({"floor_w": 1.5, "tilt": "15 deg"}, True), ({"isl_from": 2}, False)):
+        d2 = FreeCAD.openDocument(out); d2.recompute()          # a fresh copy for every case
+        set_aliases(d2, over)
+        fv = dict(feature_volumes([o for o in d2.Objects if o.TypeId == "PartDesign::Body"][0]))
+        dv = (fv["Channel"] - channel(over.get("isl_from", 14)),
+              fv["ToFloor"] - floor(over.get("floor_w", 1), float(str(over.get("tilt", 10)).split()[0])))
+        bad = problems(d2)
+        print("sheet edit %-36s -> problems %s, Channel %+.1f and ToFloor %+.1f off their formulas" % (over, bad or "none", dv[0], dv[1]))
+        assert (not bad and max(abs(v) for v in dv) < 1e-3) if want else (bad or abs(dv[0]) > 50), "an island across the outer loop went unnoticed"
+        FreeCAD.closeDocument(d2.Name)
+    try:
+        start("fc_pd_alias", [("t", 3, "an alias FreeCAD refuses")], [])
+        raise SystemExit("the alias t was accepted")
+    except ValueError as e:
+        assert "refuses the alias" in str(e)
     print("fc_pd self-test OK ->", out)
