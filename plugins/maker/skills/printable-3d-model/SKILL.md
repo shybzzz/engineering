@@ -42,7 +42,9 @@ next to this file in `scripts/`:
 - `scripts/mesh_rework.py` — route D, system Python (numpy, scipy, shapely, manifold3d, PIL, rtree): STL io
   for million-facet files, `check` (edges, parts, genus, really crossing facets, layer-by-layer overhang for
   any `--up`), `simplify` with a tolerance and no fold-overs, `reweld`, `smooth_solid` (stepped lettering),
-  `line_art` / `fit_scale` (SVG drawings as relief or grooves), `prism_rounded`. Self-test: no arguments.
+  `line_art` / `fit_scale` (SVG drawings as relief or grooves), `prism_rounded`; sources that touch
+  themselves along an edge (`pinched_edges`, `reweld(pinched=n)`), wire / pin probes (`sweep`, `elbow_path`).
+  Self-test: no arguments.
 - `scripts/fc_dump.py` — FCStd → `params` / `formulas` / bodies JSON + one STL per body; STEP → every
   face (type, normal, radius, axis, bbox) as JSON + STL, for parts that exist only as STEP.
 
@@ -468,6 +470,18 @@ part** (wheel, bearing, bushing, nut, screw):
   Two wrong signs once left 0.5 mm fins inside a channel that no interference check sees — so add a
   **cable probe**: a solid along the whole intended path (3/4 of the channel width, between floor
   and shoulders) whose common volume with the body must be 0, and render a close-up of every junction.
+- **A wire that leaves a vertical channel under a part fixed to a flat surface** needs an oblique
+  cut at the channel's lower end: a plane at 45° from the bed (it is its own printable roof —
+  never flatter), facing the free side of the feature (the middle of the arc on which it is not
+  joined to the rest; ask if the wire must leave in a given direction), meeting the bed ~0.5 mm
+  *behind* the channel's far wall so the whole bore opens onto the slope. Opening height at the
+  outer wall = (distance from that line to the outer wall)·tan α. Round the **bore rim** — the
+  edge the wire bends round — with the largest radius (≈ 1 mm for a Ø2–2.5 wire), the outer rim
+  with what its neighbours allow, and leave the line where the slope meets the bed sharp: it is a
+  135° edge in the mounting plane that the wire never touches, and a fillet there is thinner than
+  a layer. Retaining teeth and a closed floor in such a channel go completely (a gauge pin must
+  pass). Prove it with a wire probe on the mounting surface and report the fan of exit directions
+  per wire diameter (`mesh_rework.sweep` / `elbow_path`, or the same solids in the B-rep kernel).
 - When the user asks for rounded cable edges, **no edge may be silently skipped**: select the edges by
   geometry (top lips, crossing/exit top edges, turn corners, exit edges on the outer face, slot
   exits, notches), fillet in stages with a per-stage radius retry (0.8 → 0.6 → 0.5 → 0.4 → 0.3 → 0.2),
@@ -574,8 +588,10 @@ More B-rep rules learned the hard way:
 - **Fillets (OCC)**: an edge that ends on an earlier fillet surface is refused at larger radii, so the
   stage order decides who gets the full radius; fillet connected chains in one call; select edges on
   the current shape by geometry, never by identity (fillets move their neighbours); accept a result
-  only if valid, one solid, bounding box unchanged, plausible volume removed and the tessellation has
-  no self-intersections (bad fillets pass `isValid`). Lofted (B-spline) faces refuse fillets — build
+  only if valid, one solid, bounding box not grown (a rounded tip shrinks it; measure with
+  `optimalBoundingBox(False, False)`, `BoundBox` of fillet faces is loose), plausible volume removed and the tessellation has
+  no self-intersections (bad fillets pass `isValid`). A fillet on a closed rim also rounds the part of the rim
+  hidden in a neighbouring body: check how far it reaches and lower the radius until it stays clear. Lofted (B-spline) faces refuse fillets — build
   sloped sides from planar wedge cuts. Diagnose with "each group alone on the raw body / each edge
   alone" before touching geometry.
 - Keep a motion sweep and a cable/cord probe (section 2, section 5) in `check_assembly`; the
@@ -644,7 +660,14 @@ FreeCAD gotchas:
   fold-overs a plain simplification leaves in features thinner than the tolerance;
 - stepped lettering is smoothed as a solid (`smooth_solid`), not as a height map;
 - `reweld()` after every boolean, `crossings()` = 0 after every stage, the layer check in
-  every printing position, and a slicer's `--info` on the written file.
+  every printing position, and a slicer's `--info` on the written file;
+- a change that needs a real fillet on a curved edge (a bore rim on an oblique cut): build only
+  the **tool** in the B-rep kernel — envelope of the change minus the filleted idealised target —
+  and subtract its fine tessellation from the mesh; no tool surface may lie on a mesh surface;
+- a source that touches itself along an edge (`pinched_edges`) is kept as it is: pass the count
+  to `reweld(S, pinched=n)`, or the result is silently re-meshed;
+- a local change is proven by volumes (nothing removed outside the allowed envelope, nothing
+  added) and by probes that pass the result and collide with the source.
 
 ## 8. Verification — mandatory before handing over a file
 
@@ -742,6 +765,12 @@ shows that something already handed over was wrong, say so, fix it and name the 
    and name which body and which feature sits inside the mark — twice a circled "hump" turned out to
    be a feature of the base taken for the foot. Then make the change and re-render the same view.
    A short reply with the view's name lets the user mark the next screenshot on it.
+   **First make sure the picture shows the file you are about to change**: compare the outline's
+   proportions and the count of holes and slots with the bounding box and a section of each
+   candidate file. The file open in the editor or the part of the previous request is not
+   evidence. If nothing in the folder matches, stop and say so with the numbers ("the picture is
+   ~3:4 with four holes, this part is 35 × 101 with two") — the message may belong to another
+   part or another session — and change nothing.
 7. **Words name shapes, not parts**: "heel" (п'ятка) was used for any 45° stop under a part,
    "ears" (вуха) for retaining cheeks, "mount/attachment" (кріплення) for the hinge zone, "lower /
    upper blockers" for the front / back rests. If a word fits two bodies, render both readings or ask
@@ -791,6 +820,15 @@ shows that something already handed over was wrong, say so, fix it and name the 
   what is installed and say what is missing.
 - Boolean-heavy sweeps (20–30 parameter variants of an assembly) outlast a foreground tool call: run
   them in the background, print one line per variant, and tell the user the result when it arrives.
+- **The project's FreeCAD version decides which route is open.** A document written by a newer
+  FreeCAD than the ones installed is not opened and saved with an older one (list
+  `Program Files\FreeCAD *`; the project notes say which version the model lives in). The older
+  install is still good for reading STEP copies and for B-rep tooling; a change that would have
+  gone into the document is then delivered as a new file beside it, and the hand-over says that
+  the parametric model was not touched and what it would take.
+- Claude Code's PowerShell guard refuses a whole command that has `Remove-Item` in it together
+  with a path under `C:\Program Files` (even as another program's argument): keep clean-up and
+  the interpreter call in separate commands.
 - Project folders on a shared cloud drive are opened on other machines under other drive letters:
   no absolute paths in anything written there (docs, scripts, commands) — tool names on PATH and
   `<tmp>` placeholders; temp STL / JSON stay outside the folder.

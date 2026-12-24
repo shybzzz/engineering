@@ -17,8 +17,9 @@ Needs numpy, scipy, shapely >= 2, manifold3d >= 3, PIL; `crossings` also needs r
 
 As a module:
     io        load_stl, write_stl, to_manifold, manifold_from, arrays
-    checks    edge_check, topology, volume, crossings, layer_overhang, deviation, report
-    cleaning  weld_arrays, reweld, simplify_clean, simplify_no_crossings
+    checks    edge_check, pinched_edges, topology, volume, crossings, layer_overhang, deviation, report
+    probes    sweep, elbow_path
+    cleaning  weld_arrays, reweld, split_pinched_edges, simplify_clean, simplify_no_crossings
     2D        cs_to_shapely, shapely_to_cs, polygons, prism, xz_prism, prism_rounded
     line art  read_svg_outline, line_art, thin_share, fit_scale
     smoothing occupancy, iso_tets, smooth_solid
@@ -55,10 +56,19 @@ def manifold_from(verts, tris):
     return M
 
 
-def to_manifold(tri_verts):
-    """Triangle soup -> Manifold, welded by exact coordinates (what every slicer does)."""
+def to_manifold(tri_verts, pinched=0):
+    """Triangle soup -> Manifold, welded by exact coordinates (what every slicer does).
+    pinched: how many edges where the body touches itself (four facets on one edge) the source
+    is known to have - see pinched_edges(). manifold3d 3.5 pairs the facets round such an edge
+    itself and takes the weld as it is; with pinched=n the edges are split here first (material
+    stays joined to material) and more than n of them is an error."""
     uniq, inv = np.unique(tri_verts.reshape(-1, 3), axis=0, return_inverse=True)
-    return manifold_from(uniq, inv.reshape(-1, 3))
+    t = inv.reshape(-1, 3)
+    if pinched:
+        uniq, t, n = split_pinched_edges(uniq, t)
+        if n > pinched:
+            raise RuntimeError("%d pinched edges, %d allowed" % (n, pinched))
+    return manifold_from(uniq, t)
 
 
 def arrays(M):
@@ -100,6 +110,106 @@ def edge_check(tris):
     bad = int((c != 1).sum()) + int((~np.isin(rkey, u)).sum())
     deg = int(((tris[:, 0] == tris[:, 1]) | (tris[:, 1] == tris[:, 2]) | (tris[:, 0] == tris[:, 2])).sum())
     return bad, deg
+
+
+def pinched_edges(tris):
+    """Edges where a closed mesh touches itself: four facets on one edge, two in each direction
+    (a slot whose corner meets a wall, two bodies drawn edge to edge). Returns (edges (k, 2),
+    other_bad): other_bad counts every remaining defect - open edges, flipped facets, three or
+    more than four facets on an edge - and must be 0 for the mesh to be repairable by
+    split_pinched_edges(). A slicer says `manifold = yes` for such a file, an edge check counts
+    two bad edges per pinch and a CAD mesh kernel calls it non-manifold."""
+    e = np.concatenate([tris[:, [0, 1]], tris[:, [1, 2]], tris[:, [2, 0]]])
+    nv = int(tris.max()) + 1
+    fwd = e[:, 0] < e[:, 1]
+    key = np.minimum(e[:, 0], e[:, 1]) * nv + np.maximum(e[:, 0], e[:, 1])
+    u, inv = np.unique(key, return_inverse=True)
+    inv = inv.reshape(-1)
+    nf = np.bincount(inv, weights=fwd, minlength=len(u))
+    nb = np.bincount(inv, weights=~fwd, minlength=len(u))
+    pin = (nf == 2) & (nb == 2)
+    other = int((~pin & ~((nf == 1) & (nb == 1))).sum())
+    return np.stack([u[pin] // nv, u[pin] % nv], 1).astype(np.int64), other
+
+
+def split_pinched_edges(verts, tris):
+    """Give a mesh with pinched edges an ordinary two-facets-per-edge topology without moving anything.
+    Round each such edge the four facets are paired so that each pair bounds material; then the
+    facets round every vertex of such an edge are sorted into fans (joined through ordinary
+    edges and through those pairs) and every fan after the first gets a private copy of the
+    vertex. Chains of pinched edges are handled. Returns (verts, tris, number of pinched edges).
+    Welding the result by coordinates brings the pinched edges back - that is the source's
+    geometry: reweld(S, pinched=n) accepts them."""
+    edges, other = pinched_edges(tris)
+    if other:
+        raise RuntimeError("%d edges are open, flipped or shared by 3 / 5+ facets: not a pinched-edge mesh" % other)
+    if len(edges) == 0:
+        return verts, tris, 0
+    src = np.asarray(tris, np.int64)
+    P = lambda i: np.asarray(verts[i], np.float64)
+    mate = {}                                           # (edge, facet) -> the facet it bounds material with
+    for a, b in edges:
+        a, b = int(a), int(b)
+        fi = np.where((src == a).any(1) & (src == b).any(1))[0]
+        pa = P(a)
+        ax = (P(b) - pa) / np.linalg.norm(P(b) - pa)
+        items, ref = [], None
+        for i in fi:
+            c = [x for x in src[i] if x != a and x != b][0]
+            w = P(c) - pa
+            w = w - ax * (w @ ax)
+            w /= np.linalg.norm(w)
+            ref = w if ref is None else ref
+            ang = np.arctan2(np.cross(ref, w) @ ax, ref @ w) % (2 * np.pi)
+            p = [P(x) for x in src[i]]
+            n = np.cross(p[1] - p[0], p[2] - p[0])
+            items.append((ang, int(i), w, n / np.linalg.norm(n)))
+        items.sort(key=lambda q: q[0])
+        # material lies between two angular neighbours whose normals point away from their bisector
+        solid = lambda p, q: (p[3] @ (p[2] + q[2])) < 0 and (q[3] @ (p[2] + q[2])) < 0
+        if solid(items[0], items[1]) and solid(items[2], items[3]):
+            pairs = ((0, 1), (2, 3))
+        elif solid(items[1], items[2]) and solid(items[3], items[0]):
+            pairs = ((1, 2), (3, 0))
+        else:
+            raise RuntimeError("cannot pair the facets round the pinched edge %s - %s" % (pa.round(3), P(b).round(3)))
+        for i, j in pairs:
+            mate[(a, b, items[i][1])] = items[j][1]
+            mate[(a, b, items[j][1])] = items[i][1]
+    out = src.copy()
+    extra = []
+    for vert in np.unique(edges):
+        vert = int(vert)
+        ring = [int(i) for i in np.where((src == vert).any(1))[0]]
+        root = {i: i for i in ring}
+
+        def find(i):
+            while root[i] != i:
+                root[i] = root[root[i]]
+                i = root[i]
+            return i
+        spokes = {}                                     # other end of an edge at `vert` -> its facets
+        for i in ring:
+            for w in src[i]:
+                if w != vert:
+                    spokes.setdefault(int(w), []).append(i)
+        for w, fs in spokes.items():
+            if len(fs) == 2:
+                root[find(fs[0])] = find(fs[1])
+            else:
+                key = (min(vert, w), max(vert, w))
+                for i in fs:
+                    root[find(i)] = find(mate[(key[0], key[1], i)])
+        fans = {}
+        for i in ring:
+            fans.setdefault(find(i), []).append(i)
+        for fan in list(fans.values())[1:]:
+            extra.append(verts[vert])
+            new = len(verts) + len(extra) - 1
+            for i in fan:
+                out[i] = np.where(src[i] == vert, new, out[i])
+    v2 = np.concatenate([np.asarray(verts), np.asarray(extra, dtype=np.asarray(verts).dtype).reshape(-1, 3)])
+    return v2, out, int(len(edges))
 
 
 def topology(tris):
@@ -231,6 +341,31 @@ def layer_overhang(M, layer=0.2, limit_deg=45.0, min_area=0.05, up=None, where=N
     return out
 
 
+def sweep(points, dia, segments=32):
+    """A round wire, cable or gauge pin along a polyline of (x, y, z) points - the probe solid for
+    "does it pass?": `(body ^ sweep(...)).volume()` must be 0. Run the same probe on the part
+    before the change as well: there it must collide, or the probe tests nothing."""
+    ball = m3.Manifold.sphere(dia / 2.0, segments)
+    pts = [tuple(float(c) for c in p) for p in points]
+    return m3.Manifold.batch_boolean([m3.Manifold.batch_hull([ball.translate(p), ball.translate(q)])
+                                      for p, q in zip(pts[:-1], pts[1:])], m3.OpType.Add)
+
+
+def elbow_path(axis_xy, z_from, z_run, bend_r, azimuth_deg, run, n=18):
+    """Centre line of a wire that comes along a vertical axis from z_from, turns through a
+    quarter circle of radius bend_r and runs `run` mm at height z_run in the direction
+    azimuth_deg (0 = +x, 90 = +y). z_run = wire radius + 0.02 lays it on a surface at z = 0.
+    Sweep azimuth_deg to get the fan of directions in which the wire can leave."""
+    s = 1.0 if z_from > z_run else -1.0
+    ca, sa = np.cos(np.radians(azimuth_deg)), np.sin(np.radians(azimuth_deg))
+    tz = [(0.0, z_from), (0.0, z_run + s * bend_r)]
+    for i in range(1, n + 1):
+        a = np.radians(90.0 * i / n)
+        tz.append((bend_r - bend_r * np.cos(a), z_run + s * (bend_r - bend_r * np.sin(a))))
+    tz.append((bend_r + run, z_run))
+    return [(axis_xy[0] + t * ca, axis_xy[1] + t * sa, z) for t, z in tz]
+
+
 def deviation(src_tri_verts, verts, tris, n=60000, seed=1, keep=None):
     """One-sided distance: points of the source surface -> the new surface (needs trimesh).
     Run it both ways; 'source -> new' shows what vanished, 'new -> source' what was invented."""
@@ -251,10 +386,18 @@ def report(tri_verts, layer=0.2, limit_deg=45.0, up=None, with_crossings=True):
     uniq, inv = np.unique(tri_verts.reshape(-1, 3), axis=0, return_inverse=True)
     t = inv.reshape(-1, 3)
     bad, deg = edge_check(t)
+    pe, other = pinched_edges(t)
     r = {"triangles": int(len(t)), "points": int(len(uniq)),
          "size_mm": [round(float(x), 3) for x in uniq.max(0) - uniq.min(0)],
          "min_mm": [round(float(x), 3) for x in uniq.min(0)],
          "volume_mm3": round(volume(uniq, t), 1), "bad_edges": bad, "degenerate_facets": deg}
+    if len(pe):                                    # the body touches itself there: report, do not repair
+        r["pinched_edges"] = [[[round(float(x), 3) for x in uniq[a]], [round(float(x), 3) for x in uniq[b]]]
+                              for a, b in pe[:20]]
+        r["bad_edges_other_than_pinched"] = other
+        if other == 0:
+            uniq, t, _ = split_pinched_edges(uniq, t)
+            bad = 0
     if bad == 0:
         r.update(topology(t))
         e = np.linalg.norm(uniq[t] - uniq[t[:, [1, 2, 0]]], axis=2)
@@ -303,17 +446,27 @@ def weld_arrays(v, t):
     return uniq[used], remap[t2], n - len(first), flaps
 
 
-def reweld(S):
+def reweld(S, pinched=0):
     """Run this on every boolean result before writing it. The STL stores float32 triangles and
     every program welds them by coordinates: vertices a boolean left closer than float32 can
     tell apart coincide there, and a CAD program then reads the file as non-manifold with dozens
     of components although a slicer accepts it. Weld them here and require every edge to be
-    shared by exactly two facets."""
+    shared by exactly two facets.
+    pinched: the number of pinched edges the SOURCE had (pinched_edges) - the result may keep
+    that many and nothing else; the returned body has them split, the written file has them
+    again. Without it such a result fails the first weld and goes on to the simplification
+    steps below: the facet count drops and the pinch is rebuilt, or the call raises."""
     log = []
     for attempt in range(6):
         v, t = arrays(S)
         uniq, t2, merged, flaps = weld_arrays(v, t)
-        if edge_check(t2)[0] == 0:
+        clean = edge_check(t2)[0] == 0
+        if not clean and pinched:
+            pe, other = pinched_edges(t2)
+            if other == 0 and len(pe) <= pinched:
+                uniq, t2, _ = split_pinched_edges(uniq, t2)
+                clean = True
+        if clean:
             W = m3.Manifold(m3.Mesh(vert_properties=np.ascontiguousarray(uniq, np.float32),
                                     tri_verts=np.ascontiguousarray(t2, np.uint32)))
             if W.status() == m3.Error.NoError:
@@ -658,6 +811,60 @@ def _selftest():
     a, b = arrays(cube(0, 0, 0, 2, 2, 2)), arrays(cube(0.7, 0.9, 1.1, 3, 3, 3))
     good &= ok("crossings finds a real intersection", len(crossings(np.concatenate([a[0], b[0]]),
                                                                     np.concatenate([a[1], b[1] + len(a[0])]))) > 0)
+
+    # a body that touches itself along an edge: two towers on a plate, corner to corner
+    towers = cube(0, 0, -1, 2, 2, 0) + cube(0, 0, -0.5, 1, 1, 2) + cube(1, 1, -0.5, 2, 2, 2)
+    tv, tt = arrays(towers)
+    soup = tv[tt]
+    wu, winv = np.unique(soup.reshape(-1, 3), axis=0, return_inverse=True)
+    wt = winv.reshape(-1, 3)
+    pe, other = pinched_edges(wt)
+    good &= ok("pinched edge found", len(pe) == 1 and other == 0 and edge_check(wt)[0] == 2, "%d pinched" % len(pe))
+    Tw = to_manifold(soup, pinched=1)
+    sv1, st1, _ = split_pinched_edges(wu, wt)
+    good &= ok("split pinched edge: same volume, one body", abs(Tw.volume() - towers.volume()) < 1e-6
+               and len(Tw.decompose()) == 1 and edge_check(st1)[0] == 0 and len(sv1) == len(wu) + 1)
+    # the same edge as a chain of two: a vertex in its middle, on all four facets
+    a_, b_ = int(pe[0][0]), int(pe[0][1])
+    mid = len(wu)
+    wu2 = np.concatenate([wu, ((wu[a_] + wu[b_]) / 2)[None].astype(wu.dtype)])
+    wt2 = []
+    for f in wt.tolist():
+        if a_ in f and b_ in f:
+            k = [x for x in f if x not in (a_, b_)][0]
+            while f[2] != k:
+                f = f[1:] + f[:1]
+            wt2 += [[f[0], mid, k], [mid, f[1], k]]
+        else:
+            wt2.append(f)
+    wt2 = np.asarray(wt2, np.int64)
+    sv2, st2, n2 = split_pinched_edges(wu2, wt2)
+    good &= ok("chain of pinched edges splits", n2 == 2 and edge_check(st2)[0] == 0
+               and abs(manifold_from(sv2, st2).volume() - towers.volume()) < 1e-6, "%d edges" % n2)
+    bored = reweld(Tw - prism(Polygon([(0.5 + 0.2 * np.cos(a), 0.5 + 0.2 * np.sin(a))
+                                       for a in np.linspace(0, 2 * np.pi, 25)[:-1]]), -2, 3), pinched=1)
+    bv, bt = arrays(bored)
+    p = os.path.join(tempfile.gettempdir(), "mesh_rework_selftest_pinched.stl")
+    write_stl(p, bv, bt, "mesh_rework self-test, pinched")
+    r = report(load_stl(p))
+    os.remove(p)
+    good &= ok("boolean + reweld keeps only the source's pinch", len(r.get("pinched_edges", [])) == 1
+               and r["bad_edges_other_than_pinched"] == 0 and r.get("genus") == 1 and "layer_check" in r,
+               "genus %s" % r.get("genus"))
+    try:
+        same = reweld(Tw - cube(5, 5, 5, 6, 6, 6)).num_tri() == Tw.num_tri()
+    except RuntimeError:
+        same = False
+    good &= ok("reweld without the allowance: raises or re-meshes", not same)
+
+    # probes: a pin through a hole, a wire that has to turn under a closed hole
+    block = cube(-5, -5, 0, 5, 5, 10) - m3.Manifold.cylinder(9, 1.3, 1.3, 48).translate((0, 0, 1))
+    pin = sweep([(0, 0, 12), (0, 0, 2.4)], 2.5)
+    wire = sweep(elbow_path((0, 0), 12, 1.0, 3.0, 0.0, 8.0), 1.9)
+    slot = block - cube(-1.3, -1.3, -1, 1.3, 1.3, 2) - cube(0, -1.3, -1, 6, 1.3, 5.5)
+    good &= ok("probes: pin passes, wire needs the opening", (block ^ pin).volume() < 1e-9
+               and (block ^ wire).volume() > 1.0 and (slot ^ wire).volume() < 1e-9,
+               "%.2f -> %.4f mm3" % ((block ^ wire).volume(), (slot ^ wire).volume()))
 
     # layer check: a T - the arms start in mid-air; and the same T lying on its back prints clean
     T_ = cube(0, 0, 0, 4, 4, 10) + cube(-5, 0, 6, 9, 4, 10)

@@ -42,6 +42,7 @@ python -B mesh_rework.py simplify in.stl out.stl --tol 0.03          # justified
 | `genus` ≠ what the design has | extra tunnels in voxel lettering, or a hole that is capped; a ring is 1, each closed counter of a letter adds 1 |
 | bed face not flat (facets with a vertex 0.01–0.08 above z = 0) | as modelled or left by a simplification; below half a layer it is left alone and reported |
 | `really_crossing_pairs` > 0 | real self-intersection: find the place in a section before anything else |
+| `pinched_edges` listed, `bad_edges` = 2 per pinch | the body touches itself along an edge (a slot corner that meets a wall): four facets on one edge. It is the author's geometry and a slicer accepts it — name the place in the hand-over, keep it, and pass the count on: `to_manifold(src, pinched=n)`, `reweld(S, pinched=n)` |
 
 Finding features without a CAD kernel:
 
@@ -83,6 +84,12 @@ goes `overlap + r + 0.5` into the body; a root 0.05 mm in front of the face show
 
 After every boolean: `reweld()` (float32 welding, flaps), then `crossings()` must be 0.
 
+A source with pinched edges: plain `reweld()` cannot weld the result to two facets per edge, so
+it falls through to its simplification steps — the whole mesh is re-meshed (21 000 → 19 000
+facets in one case) and the pinch is rebuilt, silently. `reweld(S, pinched=n)` returns the exact
+boolean result with the source's n pinched edges and refuses any other edge defect; the check of
+the written file is then "the same pinched edges as the source, nothing else".
+
 ## 4. Replacing a region: cut a box out, put a body in
 
 To redraw part of a mesh (smoothed lettering in a pocket, a rebuilt relief):
@@ -96,6 +103,49 @@ To redraw part of a mesh (smoothed lettering in a pocket, a rebuilt relief):
 
 The box's faces must run through solid material or free air only. "Fill the hole and cut the
 new shape out of it" was tried first and dropped for the reasons in section 3.
+
+## 4a. A tool made in a B-rep kernel, subtracted from the mesh
+
+When the change needs what a mesh kernel does not have — a **constant-radius fillet on a curved
+edge** (the rim of a bore cut by an oblique plane, the lip of a cylinder), a tangent blend — build
+only the *tool* as a B-rep and keep the part a mesh:
+
+1. Measure the feature from the mesh (axis, radii, floor and tooth levels, the arc on which the
+   feature is free and where it runs into the rest of the part) and write the numbers into the
+   params file as `measured`.
+2. In the B-rep kernel (FreeCAD's Python) build the **idealised target** of the neighbourhood —
+   e.g. a tube with the measured radii, cut by the new plane — and fillet it there, stage by stage
+   with the per-stage radius retry of the skill's cable-channel rules. Let the idealised solid continue past the part
+   (below the bed, above the top) so that every rim to be rounded is a closed edge between two
+   real faces; a rim that lies in the solid's own end face gives run-outs.
+3. `tool = envelope of the change − target`: everything near the feature that is not in the
+   target. One subtraction then removes the teeth, the floor, the wedge and the fillet scraps
+   together, and the result cannot have a seam between "the cut" and "the rounding".
+4. Tessellate the tool finely (linear 0.004, angular 4°: ~20 000 facets), write it as STL to
+   an ASCII temp folder, and in the system Python `result = reweld(source − tool)`.
+
+Rules that made it work:
+
+- **No surface of the tool may lie on a surface of the mesh.** Where the target repeats an
+  existing cylinder, make it a hair different on purpose (bore +0.005 mm on the radius, outer
+  radius +0.01) and take the *whole* surface with it (re-bore the channel over its full height
+  rather than stop the tool somewhere on the old wall — the first leaves one clean surface, the
+  second a 5 µm step and flakes). Say in the hand-over that the bore grew by 0.01 mm and why.
+- The mesh's cylinder is a polygon (55 sides in one case): its flats lie up to `R·(1 − cos(π/n))`
+  inside the true radius. Measure the radius from the vertices and oversize from there.
+- **A fillet on a closed rim runs all the way round it**, also through the part of the rim that
+  is buried in the rest of the part (a column that merges with a housing). Compute where the
+  feature meets its neighbour, clip the tool there, and accept a fillet stage only if its scraps
+  stay on the free side of that limit; let the radius retry go down until they do, and report
+  "wanted 1.0, got 0.35, limited by the junction".
+- Accept a fillet when the solid is valid, one solid, its box **has not grown** and the removed
+  volume is plausible. "Box unchanged" is the wrong test: a rounded tip shrinks the box, and
+  `BoundBox` of spline fillet faces is loose by tenths — use `optimalBoundingBox(False, False)`.
+- The generator is two steps in two interpreters (`make_cutter.py` under FreeCAD's Python →
+  `tool.stl` + `derived.json`; `apply_cut.py` under the system Python) joined by a `build.cmd` /
+  `build.sh` that works in an ASCII temp folder and stops at the first non-zero exit code.
+- `derive`-style guards raise with the parameter to change: cut angle below 45° from the bed,
+  exit direction outside the free arc, a radius refused at every value.
 
 ## 5. A justified facet count
 
@@ -168,6 +218,18 @@ vanish is redrawn at stroke width as a named interpretation.
    A facet-angle test misses rings that start in mid-air and the feet of letters.
 5. What changed and what did not: bounding box, volume removed = area × depth for engraving,
    deviation outside the redrawn zones within the tolerance.
+   A local change is proven **by volumes, not by vertices**: `removed = src − res`,
+   `added = res − src`, and with `env` = the solid the change was allowed to touch (a cylinder a
+   hair wider than the column) `(removed − env).volume()` and `added.volume()` are 0. The
+   vertices of `src − res` include corners of zero-volume slivers far outside the change and
+   raise false alarms. Split `removed` by zone (`removed ^ zone`) and compare each share with its
+   formula (floor = π·r²·h) — a number that matches says the right thing was cut.
+5a. Functional probes (`sweep`, `elbow_path`): a gauge pin 0.02 under the bore through the whole
+   channel, a wire along its intended path — common volume 0 with the result **and > 0 with the
+   source** (a probe that also passes the unchanged part tests nothing). For an exit, sweep the
+   direction and the wire diameter and report the fan ("Ø1.9: ±55°, Ø2.5: ±15°") with the bend
+   radius used; add the mounting surface as a solid when the part lies on one.
+5b. The source file's hash before and after the build is the same.
 6. First layer area and box when the part stands on an edge (bed contact).
 
 ## 8. Build mechanics
@@ -182,6 +244,13 @@ vanish is redrawn at stroke width as a named interpretation.
 - Previews without a renderer: a slice just above the bed drawn as the first layer "as seen in
   the hand", top and side z-buffer views, a close-up of each new feature from above, below and
   the side; for a standing variant draw it standing. Read them after every change.
+- A facet-angle test errs both ways: it misses features that start in mid-air and it flags the
+  lowest line of every rounded edge that points down (a strip flatter than 45° is inherent in a
+  fillet). Judge those by the layer check: how far a layer reaches past the one below, on how
+  many layers ("two layers reach ≤ 0.65 mm, limit 1.05") — and keep that limit in the params.
+- Test in a scratch folder, then copy the generator next to its output, **run the build once
+  more from there**, and compare the delivered scripts with the tested ones by hash. Read the
+  previews that last build wrote, not an earlier copy lying in the scratch folder.
 - Files written for a print standing on an edge are **written standing** (a pure rotation of
   the finished mesh after all checks made lying flat), so the slicer needs no re-orientation;
   say which files stand and which lie.
