@@ -14,6 +14,8 @@ is drawn in the shape's colour: give mating parts contrasting colours. Grid line
 bold and numbered every 5 mm, in the coordinates along ax_h / ax_v.
 depth_from=<v>: plot (v - coordinate) growing downward, e.g. depth below a top face.
 A plane that coincides with a face gives a degenerate cut: move it by 0.01 mm.
+On a solid with helical faces (a modelled thread) whose faces were merged with removeSplitter(),
+shape.slice() returns nothing or open wires: cut_loops() then takes the section from a fine mesh.
 Self-test: python.exe -B fc_section.py   (writes a PNG to the temp folder)
 """
 import math, os, sys, tempfile
@@ -44,12 +46,26 @@ def cut_loops(shape, origin, normal, ax_h, ax_v, deflection=0.02):
     n, h, v = V(*normal), V(*ax_h), V(*ax_v)
     n.normalize(); h.normalize(); v.normalize()
     assert abs(n.dot(h)) < 1e-6 and abs(n.dot(v)) < 1e-6 and abs(h.dot(v)) < 1e-6, "normal, ax_h, ax_v must be mutually perpendicular"
-    loops = []
-    for w in shape.slice(n, V(*origin).dot(n)):
-        pts = w.discretize(Deflection=deflection)
-        if len(pts) >= 3:
-            loops.append([(p.dot(h), p.dot(v)) for p in pts])
-    return loops
+    d0 = V(*origin).dot(n)
+    try:
+        wires = shape.slice(n, d0)
+    except Exception:
+        wires = []
+    if wires and all(w.isClosed() for w in wires):
+        loops = []
+        for w in wires:
+            pts = w.discretize(Deflection=deflection)
+            if len(pts) >= 3:
+                loops.append([(p.dot(h), p.dot(v)) for p in pts])
+        return loops
+    bb = shape.BoundBox
+    side = [V(x, y, z).dot(n) - d0 for x in (bb.XMin, bb.XMax) for y in (bb.YMin, bb.YMax) for z in (bb.ZMin, bb.ZMax)]
+    if min(side) > 0 or max(side) < 0:
+        return []                                  # the plane misses the shape
+    import MeshPart
+    mesh = MeshPart.meshFromShape(Shape=shape, LinearDeflection=min(deflection, 0.01), AngularDeflection=0.1, Relative=False)
+    polys = mesh.crossSections([(n * d0, n)], 0.01)[0]
+    return [[(p.dot(h), p.dot(v)) for p in poly] for poly in polys if len(poly) >= 3]
 
 
 def section(path, shapes, origin, normal, ax_h, ax_v, title="", depth_from=None, scale=24, margin=2):
@@ -109,4 +125,17 @@ if __name__ == "__main__":
     im = Image.open(out).convert("RGB")
     cols = {c for _, c in im.getcolors(1 << 20)}
     assert (20, 60, 150) in cols and (200, 30, 40) in cols
-    print("fc_section self-test OK ->", out, out2, n, n2)
+    # a threaded solid after removeSplitter(): slice() fails, the mesh fallback must give closed loops
+    from fc_thread import cut_internal_threads, tidy
+    nut = tidy(cut_internal_threads(Part.makeCylinder(10, 9), [dict(d=10, pitch=1.5, clear_r=0.1, za=0.0, top=9.0,
+                                                                     chamfer_lo=True, chamfer_hi=True)])[0])
+    raw = nut.slice(V(1, 0, 0), 0.0)
+    loops = cut_loops(nut, (0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1))
+    assert len(loops) == 2, len(loops)                                            # the two halves of the wall
+    for lp in loops:
+        ys, zs = [a for a, _ in lp], [b for _, b in lp]
+        assert abs(min(zs)) < 0.02 and abs(max(zs) - 9) < 0.02 and 4.2 < min(abs(y) for y in ys) < 4.5 and abs(max(abs(y) for y in ys) - 10) < 0.02
+    out3 = os.path.join(tempfile.gettempdir(), "fc_section_demo_thread.png")
+    section(out3, [(nut, (20, 60, 150))], (0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1), "Threaded bush M10x1.5, section x=0", scale=40)
+    print("fc_section self-test OK ->", out, out2, out3, n, n2, "| slice() on the tidied thread gave", len(raw), "wires, closed:",
+          [w.isClosed() for w in raw])

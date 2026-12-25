@@ -1,6 +1,6 @@
 ---
 name: printable-3d-model
-description: Design and generate 3D models for FDM printing (STL/STEP/3MF) from code — accessories for existing objects (trays, boxes, stands, lids), parametric parts with engraved text/logos, and multi-part printed mechanisms (carriages, guides, wheels, brackets, holders with a sliding key, cable channels with a retaining bridge and cable-tie slots) built with a parametric FreeCAD generator, or delivered as a native FreeCAD document (PartDesign + Spreadsheet) the owner edits in the GUI; reworking an existing print mesh (a received or voxel STL: new lug, recut pocket, smoother lettering, justified triangle count) and decorating a face with the owner's ornament or line art (deboss, relief, fine grooves, a band around a rim); manifold checks, support-free design rules (also for parts printed standing on an end or on a long edge), assemblability, fit-test coupons, previews, dimensioned sections and slicer hand-off; splitting a plate STL that holds several parts into one STL per part without taking the parts to pieces, with a bit-for-bit proof that nothing changed. Use when the user asks to "make/create a 3D model for printing", "generate an STL", "make a tray/box/stand for …", "make a parametric FreeCAD model", "make the next variant of the model", "prepare for printing", "measure this STL/STEP", "why does the slicer say non-manifold", "will it fit on the bed", "the printed part is too tight/loose/rubs/needs supports", "this overhang will not print", "the bridge prints badly, make it gentler", "add a cable channel / holes for a cable tie", "make these corners smooth", "too many variants, sort them into folders", "make the lettering smoother", "make the ring / lug printable", "so that it can be printed on its edge", "add this ornament / drawing to the side", "too many triangles", "split this STL into separate parts", "one STL per part", "the slicer takes the part to pieces when I split it to objects", "did any dimension change", or when STL/STEP/3MF/FCStd files must be inspected, scaled or arranged without mesh libraries. Ukrainian triggers: «зроби/створи 3D-модель для друку», «згенеруй STL», «зроби лоток/бокс/підставку під …», «зроби параметричну модель у FreeCAD», «створи наступний варіант моделі», «підготуй до друку», «виміряй STL», «чому non-manifold», «чи влізе на столик», «деталь туга/болтається/треться/потребує підтримок», «тут нависання, без підтримок не надрукується», «перемичка погано друкується, зроби пологіше», «зроби канавку під дроти / отвори під стяжку», «зроби ці кути плавними», «забагато варіантів, розсортуй по папках», «зроби напис плавнішим», «зроби вушко / кільце без нависання», «щоб можна було друкувати на ребрі», «додай цей орнамент / малюнок на бік», «забагато трикутників», «розділи STL на деталі», «окрема деталь в окремому STL», «слайсер розбирає деталь на куски», «перевір, чи змінилися розміри».
+description: Design and generate 3D models for FDM printing (STL/STEP/3MF) from code — accessories for existing objects (trays, boxes, stands, lids), parametric parts with engraved text/logos, and multi-part printed mechanisms (carriages, guides, wheels, brackets, holders with a sliding key, cable channels with a retaining bridge and cable-tie slots) built with a parametric FreeCAD generator, or delivered as a native FreeCAD document (PartDesign + Spreadsheet) the owner edits in the GUI; reworking an existing print mesh (a received or voxel STL: new lug, recut pocket, smoother lettering, justified triangle count) and decorating a face with the owner's ornament or line art (deboss, relief, fine grooves, a band around a rim); manifold checks, support-free design rules (also for parts printed standing on an end or on a long edge), assemblability, fit-test coupons, modelled metric threads with a print compensation measured on a coupon, a circuit board seated on conical pegs, previews, dimensioned sections and slicer hand-off; splitting a plate STL that holds several parts into one STL per part without taking the parts to pieces, with a bit-for-bit proof that nothing changed. Use when the user asks to "make/create a 3D model for printing", "generate an STL", "make a tray/box/stand for …", "make a parametric FreeCAD model", "make the next variant of the model", "prepare for printing", "measure this STL/STEP", "why does the slicer say non-manifold", "will it fit on the bed", "the printed part is too tight/loose/rubs/needs supports", "add the threads to the model", "the printed thread is too loose / too tight", "add pegs for the board", "this overhang will not print", "the bridge prints badly, make it gentler", "add a cable channel / holes for a cable tie", "make these corners smooth", "too many variants, sort them into folders", "make the lettering smoother", "make the ring / lug printable", "so that it can be printed on its edge", "add this ornament / drawing to the side", "too many triangles", "split this STL into separate parts", "one STL per part", "the slicer takes the part to pieces when I split it to objects", "did any dimension change", or when STL/STEP/3MF/FCStd files must be inspected, scaled or arranged without mesh libraries. Ukrainian triggers: «зроби/створи 3D-модель для друку», «згенеруй STL», «зроби лоток/бокс/підставку під …», «зроби параметричну модель у FreeCAD», «створи наступний варіант моделі», «підготуй до друку», «виміряй STL», «чому non-manifold», «чи влізе на столик», «деталь туга/болтається/треться/потребує підтримок», «додай різьбу в модель», «різьба після друку заслабка / затуга», «встанови компенсацію діаметра різьби», «додай пеньки під плату», «тут нависання, без підтримок не надрукується», «перемичка погано друкується, зроби пологіше», «зроби канавку під дроти / отвори під стяжку», «зроби ці кути плавними», «забагато варіантів, розсортуй по папках», «зроби напис плавнішим», «зроби вушко / кільце без нависання», «щоб можна було друкувати на ребрі», «додай цей орнамент / малюнок на бік», «забагато трикутників», «розділи STL на деталі», «окрема деталь в окремому STL», «слайсер розбирає деталь на куски», «перевір, чи змінилися розміри».
 ---
 
 # Printable 3D model: from measurement to a file the slicer accepts
@@ -39,7 +39,12 @@ next to this file in `scripts/`:
 - `scripts/fc_overhang.py` — lists the faces of an FCStd body or a STEP that overhang for a given "up"
   direction (`--up 0,1,0 --limit 44`); also `overhangs(shape, up, limit)`. Self-test: no arguments.
 - `scripts/fc_section.py` — `section()`: cut shapes with any plane and draw the cut on a millimetre
-  grid, mating parts in contrasting colours — the picture users mark their changes on.
+  grid, mating parts in contrasting colours — the picture users mark their changes on. Where
+  `shape.slice()` gives nothing (a threaded solid after `removeSplitter`) it cuts a fine mesh instead.
+- `scripts/fc_thread.py` — modelled internal ISO metric threads for route B: `cut_internal_threads`
+  (every cut checked against the analytic groove volume, with retries), `compensation` (profile
+  shift from a measured coupon), `thread_fit_check` (a nominal bolt as a gauge), `tidy`.
+  Self-test: `python.exe -B fc_thread.py` (about a minute).
 - `scripts/mesh_rework.py` — route D, system Python (numpy, scipy, shapely, manifold3d, PIL, rtree): STL io
   for million-facet files, `check` (edges, parts, genus, really crossing facets, layer-by-layer overhang for
   any `--up`: flagged area, the longest free tip and the widest bridge), `simplify` with a tolerance and no fold-overs, `reweld`, `smooth_solid` (stepped lettering),
@@ -456,6 +461,51 @@ part** (wheel, bearing, bushing, nut, screw):
 - After a test print ask what rattled / didn't fit and change **a parameter**, not
   the geometry by hand; keep parameter versions in `PARAMS`/`params.json` so size
   variants live in one script with an argument.
+- **A calipers reading of the coupon is worth more than a verdict by feel**: compare it with the
+  same dimension of the model that was printed and store the difference as that feature's print
+  error; the next model is then nominal + allowance − error. The error of a hole depends on its
+  size (thread crests: −0.18 mm on Ø8.9 and −0.34 mm on Ø80.6 in the same print), so measure every fit
+  on its own instead of applying one correction to all.
+- A coupon for one part carries that part's own critical features built by the same code from the
+  same parameters (its threads, pegs, pockets) rather than rows of generic holes.
+
+### Modelled threads
+
+**Read `references/threads.md` before adding a thread to a printed part.** In short:
+
+- a turned part's thread exists only on its drawing; the printed part needs it as geometry
+  (`fc_thread.py`, route B), with a 45° lead-in at every face it opens on;
+- OCC booleans with a helical solid fail **silently**: every thread cut is compared with the
+  analytic groove volume, and the build stops if no retry matches;
+- order: groove from solid stock → bore → lead-in cones, and no tool edge on the major diameter
+  (cones 0.2 wider than it at the face);
+- profile shift per thread = (common allowance − that thread's measured print error) / 2; the
+  build report gives the crest diameter expected after printing, the owner checks it with calipers;
+- gauge check both ways: a nominal bolt in phase does not collide, moved by half a pitch it does;
+- thread axis vertical in the print: the flanks are 30° from the bed and were printed without
+  supports (PETG coupon); use layers ≤ 0.2 mm and keep supports that the part needs elsewhere
+  away from them (threshold ≈ 20°, "on build plate only").
+
+### A circuit board on conical pegs
+
+Pegs that both centre a board and hold it at a height: cones under the board's mounting holes,
+half-angle 30°, tip narrower than the hole by ≥ 0.6 mm (Ø1.6 for a Ø3.0 hole).
+
+- The board rests where the cone has the hole's diameter: base radius = hole/2 + standoff·tan α,
+  height = standoff + (hole − tip)/(2·tan α). The seat follows the **real** hole: 0.1 mm on its
+  diameter moves the board by 0.09 mm at 30° — say so, and name the hole diameter as the
+  parameter to correct.
+- Hole positions come from the board's own data (Gerber / drill file, or the coordinates shown in
+  the PCB editor), not from a scaled picture; put them into the parameters in the editor's
+  coordinates and centre the pattern in `derive()`. Outline and inner cut-outs measured from a
+  screenshot are good to about 0.1 mm: list them as unconfirmed.
+- Checks in `derive()`: gap from the board edge to the wall ≥ 1 mm, from the peg base to the wall,
+  from the board's inner hole to anything that rises through it, and the height left above the
+  board for its tallest component (and for the potting compound, if the cup is filled).
+- Prove the seat both ways: the board solid at the standoff has 0 common volume with the part,
+  0.1 mm lower it has > 0.
+- Ask how much room is needed **under** the board before choosing the standoff: 1 mm, taken as
+  given, turned out too little once the board was tried, and 2 mm meant bigger pegs.
 
 ## 5. Bearings, wheels and rolling guides
 
@@ -645,6 +695,10 @@ More B-rep rules learned the hard way:
   alone" before touching geometry.
 - Keep a motion sweep and a cable/cord probe (section 2, section 5) in `check_assembly`; the
   interference table alone misses both classes of defect.
+- **Helical solids (threads) make booleans fail without an error**: the result is valid and the
+  volume is wrong. Check the removed volume against a number computed by hand after every such
+  cut, and suspect every later boolean on that body too (a cut-away for a render came out wrong).
+  Details and the order of cuts that works: `references/threads.md`, `fc_thread.py`.
 
 FreeCAD gotchas:
 
@@ -760,6 +814,9 @@ FreeCAD gotchas:
     was read; what the drawing lost at this size is listed.
 12. A plate split into parts (section 1a): `stl_same.py` says `identical to the original: True`,
     every part file is `manifold = yes`, and each file has the number of shells the table shows.
+13. Threads: the log shows groove volume = analytic volume for every thread of every part and
+    of the coupon; the nominal gauge thread has 0 common volume in phase and > 0 half a pitch
+    off; the report lists the crest diameter of the model and the one expected after printing.
 Report honestly: numbers from the check output, not "should be fine". When a later check
 shows that something already handed over was wrong, say so, fix it and name the files.
 
