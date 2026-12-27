@@ -142,8 +142,8 @@ For a hole in the floor (thread, bolt, cable) under a hole of the board.
   or the compound will not flow into the slit and leaves a void. ≥ 2 mm from the cone's rim to the
   cup wall for the same reason.
 - Wall thickness is measured **horizontally** on the cone too, so each layer has two perimeters.
-- A flat exactly tangent to the tube is allowed (valid solid, right volume in a test); it leaves
-  the tube face split along the contact line, so 0.05 mm further out is the tidy choice.
+- A flat exactly tangent to the tube is allowed (valid solid, right volume in a test); it only
+  leaves more faces (12 instead of 8 in a test with one flat), so 0.05 mm further out is the tidy choice.
 - For every component under the cone compute `room_under` (height the cone leaves above the
   board over that footprint) and compare with its height + 0.3. For a part whose height is not
   known, report the room at its near edge and at the rim instead of passing or failing it.
