@@ -1,6 +1,6 @@
 ---
 name: printable-3d-model
-description: Design and generate 3D models for FDM printing (STL/STEP/3MF) from code — accessories for existing objects (trays, boxes, stands, lids), parametric parts with engraved text/logos, and multi-part printed mechanisms (carriages, guides, wheels, brackets, holders with a sliding key, cable channels with a retaining bridge and cable-tie slots) built with a parametric FreeCAD generator, or delivered as a native FreeCAD document (PartDesign + Spreadsheet) the owner edits in the GUI; reworking an existing print mesh (a received or voxel STL: new lug, recut pocket, smoother lettering, justified triangle count) and decorating a face with the owner's ornament or line art (deboss, relief, fine grooves, a band around a rim); manifold checks, support-free design rules (also for parts printed standing on an end or on a long edge), assemblability, fit-test coupons, modelled metric threads with a print compensation measured on a coupon, a circuit board seated on conical pegs, previews, dimensioned sections and slicer hand-off; splitting a plate STL that holds several parts into one STL per part without taking the parts to pieces, with a bit-for-bit proof that nothing changed. Use when the user asks to "make/create a 3D model for printing", "generate an STL", "make a tray/box/stand for …", "make a parametric FreeCAD model", "make the next variant of the model", "prepare for printing", "measure this STL/STEP", "why does the slicer say non-manifold", "will it fit on the bed", "the printed part is too tight/loose/rubs/needs supports", "add the threads to the model", "the printed thread is too loose / too tight", "add pegs for the board", "this overhang will not print", "the bridge prints badly, make it gentler", "add a cable channel / holes for a cable tie", "make these corners smooth", "too many variants, sort them into folders", "make the lettering smoother", "make the ring / lug printable", "so that it can be printed on its edge", "add this ornament / drawing to the side", "too many triangles", "split this STL into separate parts", "one STL per part", "the slicer takes the part to pieces when I split it to objects", "did any dimension change", or when STL/STEP/3MF/FCStd files must be inspected, scaled or arranged without mesh libraries. Ukrainian triggers: «зроби/створи 3D-модель для друку», «згенеруй STL», «зроби лоток/бокс/підставку під …», «зроби параметричну модель у FreeCAD», «створи наступний варіант моделі», «підготуй до друку», «виміряй STL», «чому non-manifold», «чи влізе на столик», «деталь туга/болтається/треться/потребує підтримок», «додай різьбу в модель», «різьба після друку заслабка / затуга», «встанови компенсацію діаметра різьби», «додай пеньки під плату», «тут нависання, без підтримок не надрукується», «перемичка погано друкується, зроби пологіше», «зроби канавку під дроти / отвори під стяжку», «зроби ці кути плавними», «забагато варіантів, розсортуй по папках», «зроби напис плавнішим», «зроби вушко / кільце без нависання», «щоб можна було друкувати на ребрі», «додай цей орнамент / малюнок на бік», «забагато трикутників», «розділи STL на деталі», «окрема деталь в окремому STL», «слайсер розбирає деталь на куски», «перевір, чи змінилися розміри».
+description: Design and generate 3D models for FDM printing (STL/STEP/3MF) from code — accessories for existing objects (trays, boxes, stands, lids), parametric parts with engraved text/logos, and multi-part printed mechanisms (carriages, guides, wheels, brackets, holders with a sliding key, cable channels with a retaining bridge and cable-tie slots) built with a parametric FreeCAD generator, or delivered as a native FreeCAD document (PartDesign + Spreadsheet) the owner edits in the GUI; reworking an existing print mesh (a received or voxel STL: new lug, recut pocket, smoother lettering, justified triangle count) and decorating a face with the owner's ornament or line art (deboss, relief, fine grooves, a band around a rim); manifold checks, support-free design rules (also for parts printed standing on an end or on a long edge), assemblability, fit-test coupons, modelled metric threads with a print compensation measured on a coupon, a circuit board seated on conical pegs (dams that keep potting compound off parts of such a board are the skill `maker:potting-dams`), previews, dimensioned sections and slicer hand-off; splitting a plate STL that holds several parts into one STL per part without taking the parts to pieces, with a bit-for-bit proof that nothing changed. Use when the user asks to "make/create a 3D model for printing", "generate an STL", "make a tray/box/stand for …", "make a parametric FreeCAD model", "make the next variant of the model", "prepare for printing", "measure this STL/STEP", "why does the slicer say non-manifold", "will it fit on the bed", "the printed part is too tight/loose/rubs/needs supports", "add the threads to the model", "the printed thread is too loose / too tight", "add pegs for the board", "this overhang will not print", "the bridge prints badly, make it gentler", "add a cable channel / holes for a cable tie", "make these corners smooth", "too many variants, sort them into folders", "make the lettering smoother", "make the ring / lug printable", "so that it can be printed on its edge", "add this ornament / drawing to the side", "too many triangles", "split this STL into separate parts", "one STL per part", "the slicer takes the part to pieces when I split it to objects", "did any dimension change", or when STL/STEP/3MF/FCStd files must be inspected, scaled or arranged without mesh libraries. Ukrainian triggers: «зроби/створи 3D-модель для друку», «згенеруй STL», «зроби лоток/бокс/підставку під …», «зроби параметричну модель у FreeCAD», «створи наступний варіант моделі», «підготуй до друку», «виміряй STL», «чому non-manifold», «чи влізе на столик», «деталь туга/болтається/треться/потребує підтримок», «додай різьбу в модель», «різьба після друку заслабка / затуга», «встанови компенсацію діаметра різьби», «додай пеньки під плату», «тут нависання, без підтримок не надрукується», «перемичка погано друкується, зроби пологіше», «зроби канавку під дроти / отвори під стяжку», «зроби ці кути плавними», «забагато варіантів, розсортуй по папках», «зроби напис плавнішим», «зроби вушко / кільце без нависання», «щоб можна було друкувати на ребрі», «додай цей орнамент / малюнок на бік», «забагато трикутників», «розділи STL на деталі», «окрема деталь в окремому STL», «слайсер розбирає деталь на куски», «перевір, чи змінилися розміри».
 ---
 
 # Printable 3D model: from measurement to a file the slicer accepts
@@ -117,7 +117,10 @@ Before writing code, establish and record in a `PARAMS` block (route A) or
   reused, not redrawn — prove it with a boolean difference against the old solid outside the
   changed zone.
 - `BoundBox` is loose on rounded faces (0.2–0.3 mm on a torus) and a round bottom has no
-  vertex at its lowest point: take sizes and extremes from `shape.tessellate(0.01)`.
+  vertex at its lowest point: take sizes and extremes from `shape.tessellate(0.01)`. For a cone
+  trimmed by planes it is plainly wrong: a funnel with two flat sides reported the box of the
+  whole cone (−19.8 where the flat wall stood at −11.1), so a check "the wall is where asked"
+  on `BoundBox` fails for a correct part.
 
 ## 1a. A plate STL with several parts — one file per part
 
@@ -498,7 +501,9 @@ half-angle 30°, tip narrower than the hole by ≥ 0.6 mm (Ø1.6 for a Ø3.0 hol
 - Hole positions come from the board's own data (Gerber / drill file, or the coordinates shown in
   the PCB editor), not from a scaled picture; put them into the parameters in the editor's
   coordinates and centre the pattern in `derive()`. Outline and inner cut-outs measured from a
-  screenshot are good to about 0.1 mm: list them as unconfirmed.
+  screenshot are good to about 0.1 mm: list them as unconfirmed. Every screenshot has its own
+  scale: calibrate each on a circle of known diameter and check it on a pad whose coordinates
+  the editor shows (`shot_calib.py` of the skill `maker:potting-dams`).
 - Checks in `derive()`: gap from the board edge to the wall ≥ 1 mm, from the peg base to the wall,
   from the board's inner hole to anything that rises through it, and the height left above the
   board for its tallest component (and for the potting compound, if the cup is filled).
@@ -506,6 +511,10 @@ half-angle 30°, tip narrower than the hole by ≥ 0.6 mm (Ø1.6 for a Ø3.0 hol
   0.1 mm lower it has > 0.
 - Ask how much room is needed **under** the board before choosing the standoff: 1 mm, taken as
   given, turned out too little once the board was tried, and 2 mm meant bigger pegs.
+- If the cup is then filled with compound and parts of the board must stay dry (a connector, a
+  switch, a buzzer, a hole in the floor): the dams, the rib they need on the housing floor and
+  the pour stages are the skill `maker:potting-dams`. The gap under the board is a resin path —
+  decide the standoff with that in mind.
 
 ## 5. Bearings, wheels and rolling guides
 
@@ -637,7 +646,9 @@ Layout that has proven itself for multi-part printed mechanisms:
   edges: iso/front/right/top per part, assembly, assembly with ropes/hardware.
 - `main.py` + `run.cmd`/`run.sh` — CLI: `build [--variant=X|all]`, `part NAME`,
   `fit` (coupon only), `preview`, `params` (effective params + derived JSON);
-  dotted CLI overrides (`wheel.od=20 block.station=bushing`) on top of a variant;
+  dotted CLI overrides (`wheel.od=20 block.station=bushing`) on top of a variant
+  (parse the value as JSON when the current one is a bool, list, dict or `null`:
+  `type(current)("false")` is `True`, and a feature switch `rib.enabled=false` stays on);
   `--out`, `--tag`, `--no-preview`, `--no-step`. Exit 0 only when
   `geometry problems: none; interferences: 0`; 1 = invalid part or interference,
   2 = usage, 3 = exception (traceback also in the build log).
@@ -648,6 +659,10 @@ Layout that has proven itself for multi-part printed mechanisms:
   table with qty/material/size/volume/mass, print settings, hardware BOM,
   interference table, tessellation checks, coupon legend), `params_used.json`, the
   build log. Nothing else belongs in the output folder; never hand-edit it.
+  A part that is renamed or dropped leaves its old files there: delete them (only files the
+  generator wrote) in the same step and name them in the answer. When the owner wants one
+  member of the assembly on its own (the board, the mating housing), the generator writes it
+  as a separate STEP/STL in the assembly frame and reads it back like any part.
 
 B-rep modelling rules:
 
@@ -698,6 +713,8 @@ More B-rep rules learned the hard way:
 - **Helical solids (threads) make booleans fail without an error**: the result is valid and the
   volume is wrong. Check the removed volume against a number computed by hand after every such
   cut, and suspect every later boolean on that body too (a cut-away for a render came out wrong).
+  Features added afterwards (pegs, a rib) are fused sunk 0.5 mm into a flat face and accepted
+  only when the added volume equals footprint × height.
   Details and the order of cuts that works: `references/threads.md`, `fc_thread.py`.
 
 FreeCAD gotchas:
@@ -839,6 +856,11 @@ shows that something already handed over was wrong, say so, fix it and name the 
   exactly along an axis when coplanar faces of two bodies are in frame (z-fighting); a view
   from below needs its light from below, or the underside is black; add the view the person
   has when using the part (insert pulled out, seen from where the hand is).
+- **One colour per part, the same in every picture and every iteration, and named in the
+  title**: owners refer to parts by colour ("the purple thing must be part of the cap", "the
+  orange sleeve goes in after the board"). Bodies drawn only for checks — envelopes of
+  components with assumed heights, gauges, probes — get one neutral colour and the title says
+  what they are; a grey box left unexplained comes back as "what is this bump?".
 - Maker's marks from SVG (the user's logo, a generator mark): `fc_svg.py`, deboss 0.5–0.6 mm into a
   visible flat or leaning face (a lip's front, a rail top), never the bed face of a thin floor. Traced
   line art has strokes of 0.05–0.1 mm at badge size: thicken to ≥ 0.45 mm (`min_stroke`) or the slicer
@@ -891,7 +913,9 @@ shows that something already handed over was wrong, say so, fix it and name the 
 7. **Words name shapes, not parts**: "heel" (п'ятка) was used for any 45° stop under a part,
    "ears" (вуха) for retaining cheeks, "mount/attachment" (кріплення) for the hinge zone, "lower /
    upper blockers" for the front / back rests. If a word fits two bodies, render both readings or ask
-   with a picture; never pick one silently.
+   with a picture; never pick one silently. Compass words slip too ("to the west" was written for
+   the right-hand side): answer with the direction as left / right of a named picture, and put
+   such hints ("left = south") into section titles.
 8. **When the ask is impossible, say so and stop there**: give the number that kills it (e.g. "the
    leg sweeps that spot at 10..60°, the working range is 26..59°") and ask where else they imagine it.
    Do not substitute a different feature that solves the same problem — it will be reverted, and the
