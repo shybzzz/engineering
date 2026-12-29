@@ -1,6 +1,6 @@
 ---
 name: printable-3d-model
-description: Design and generate 3D models for FDM printing (STL/STEP/3MF) from code — accessories for existing objects (trays, boxes, stands, lids), parametric parts with engraved text/logos, and multi-part printed mechanisms (carriages, guides, wheels, brackets, holders with a sliding key, cable channels with a retaining bridge and cable-tie slots) built with a parametric FreeCAD generator, or delivered as a native FreeCAD document (PartDesign + Spreadsheet) the owner edits in the GUI; reworking an existing print mesh (a received or voxel STL: new lug, recut pocket, smoother lettering, justified triangle count) and decorating a face with the owner's ornament or line art (deboss, relief, fine grooves, a band around a rim); manifold checks, support-free design rules (also for parts printed standing on an end or on a long edge), assemblability, fit-test coupons, modelled metric threads with a print compensation measured on a coupon, a circuit board seated on conical pegs (dams that keep potting compound off parts of such a board are the skill `maker:potting-dams`), previews, dimensioned sections and slicer hand-off; splitting a plate STL that holds several parts into one STL per part without taking the parts to pieces, with a bit-for-bit proof that nothing changed. Use when the user asks to "make/create a 3D model for printing", "generate an STL", "make a tray/box/stand for …", "make a parametric FreeCAD model", "make the next variant of the model", "prepare for printing", "measure this STL/STEP", "why does the slicer say non-manifold", "will it fit on the bed", "the printed part is too tight/loose/rubs/needs supports", "add the threads to the model", "the printed thread is too loose / too tight", "add pegs for the board", "this overhang will not print", "the bridge prints badly, make it gentler", "add a cable channel / holes for a cable tie", "make these corners smooth", "too many variants, sort them into folders", "make the lettering smoother", "make the ring / lug printable", "so that it can be printed on its edge", "add this ornament / drawing to the side", "too many triangles", "split this STL into separate parts", "one STL per part", "the slicer takes the part to pieces when I split it to objects", "did any dimension change", or when STL/STEP/3MF/FCStd files must be inspected, scaled or arranged without mesh libraries. Ukrainian triggers: «зроби/створи 3D-модель для друку», «згенеруй STL», «зроби лоток/бокс/підставку під …», «зроби параметричну модель у FreeCAD», «створи наступний варіант моделі», «підготуй до друку», «виміряй STL», «чому non-manifold», «чи влізе на столик», «деталь туга/болтається/треться/потребує підтримок», «додай різьбу в модель», «різьба після друку заслабка / затуга», «встанови компенсацію діаметра різьби», «додай пеньки під плату», «тут нависання, без підтримок не надрукується», «перемичка погано друкується, зроби пологіше», «зроби канавку під дроти / отвори під стяжку», «зроби ці кути плавними», «забагато варіантів, розсортуй по папках», «зроби напис плавнішим», «зроби вушко / кільце без нависання», «щоб можна було друкувати на ребрі», «додай цей орнамент / малюнок на бік», «забагато трикутників», «розділи STL на деталі», «окрема деталь в окремому STL», «слайсер розбирає деталь на куски», «перевір, чи змінилися розміри».
+description: Design and generate 3D models for FDM printing (STL/STEP/3MF) from code — accessories for existing objects (trays, boxes, stands, lids), parametric parts with engraved text/logos, and multi-part printed mechanisms (carriages, guides, wheels, brackets, holders with a sliding key, cable channels with a retaining bridge and cable-tie slots) built with a parametric FreeCAD generator, or delivered as a native FreeCAD document (PartDesign + Spreadsheet) the owner edits in the GUI; reworking an existing print mesh (a received or voxel STL: new lug, recut pocket, smoother lettering, justified triangle count) and decorating a face with the owner's ornament or line art (deboss, relief, fine grooves, a band around a rim); manifold checks, support-free design rules (also for parts printed standing on an end or on a long edge), assemblability, fit-test coupons, modelled metric threads with a print compensation measured on a coupon, a circuit board seated on conical pegs (dams that keep potting compound off parts of such a board are the skill `maker:potting-dams`), an enclosure for a development board or a stack of boards (dimensions from datasheets and photos with a measure-before-printing table, a split through the connector axes, a printed lever and push pin for the board's own buttons, the device name and marks on the walls), previews, dimensioned sections and slicer hand-off; splitting a plate STL that holds several parts into one STL per part without taking the parts to pieces, with a bit-for-bit proof that nothing changed. Use when the user asks to "make/create a 3D model for printing", "generate an STL", "make a tray/box/stand for …", "make a parametric FreeCAD model", "make the next variant of the model", "prepare for printing", "measure this STL/STEP", "why does the slicer say non-manifold", "will it fit on the bed", "the printed part is too tight/loose/rubs/needs supports", "add the threads to the model", "the printed thread is too loose / too tight", "add pegs for the board", "make a case / enclosure for this board", "put the name / my logo on the case", "this overhang will not print", "the bridge prints badly, make it gentler", "add a cable channel / holes for a cable tie", "make these corners smooth", "too many variants, sort them into folders", "make the lettering smoother", "make the ring / lug printable", "so that it can be printed on its edge", "add this ornament / drawing to the side", "too many triangles", "split this STL into separate parts", "one STL per part", "the slicer takes the part to pieces when I split it to objects", "did any dimension change", or when STL/STEP/3MF/FCStd files must be inspected, scaled or arranged without mesh libraries. Ukrainian triggers: «зроби/створи 3D-модель для друку», «згенеруй STL», «зроби лоток/бокс/підставку під …», «зроби параметричну модель у FreeCAD», «створи наступний варіант моделі», «підготуй до друку», «виміряй STL», «чому non-manifold», «чи влізе на столик», «деталь туга/болтається/треться/потребує підтримок», «додай різьбу в модель», «різьба після друку заслабка / затуга», «встанови компенсацію діаметра різьби», «додай пеньки під плату», «зроби корпус для плати», «надрукувати корпус під esp32 / arduino / модуль», «додай назву / моє лого на корпус», «тут нависання, без підтримок не надрукується», «перемичка погано друкується, зроби пологіше», «зроби канавку під дроти / отвори під стяжку», «зроби ці кути плавними», «забагато варіантів, розсортуй по папках», «зроби напис плавнішим», «зроби вушко / кільце без нависання», «щоб можна було друкувати на ребрі», «додай цей орнамент / малюнок на бік», «забагато трикутників», «розділи STL на деталі», «окрема деталь в окремому STL», «слайсер розбирає деталь на куски», «перевір, чи змінилися розміри».
 ---
 
 # Printable 3D model: from measurement to a file the slicer accepts
@@ -16,7 +16,8 @@ next to this file in `scripts/`:
   `Mesh.tri/loft/flat/engrave/pocket/check/write`, text from a font, SVG logo.
   Self-test: `python -I mesh_kit.py demo.stl`.
 - `scripts/fc_lib.py` — FreeCAD helpers for route B: bootstrap, box/cyl/cone, `prism` (XY), `prism_yz`,
-  `prism_xz`, `round_end` (printable hinge end), fuse/cut/rot/move, reports, `interference`,
+  `prism_xz`, `round_end` (printable hinge end), `text_solid` (lettering from a TTF as a deboss
+  tool), fuse/cut/rot/move, reports, `interference`,
   exports via ASCII temp paths, multi-shell STL. Self-test: `python.exe -B fc_lib.py`.
 - `scripts/fc_render.py` — numpy z-buffer previews of FreeCAD shapes (iso/front/right/top or an
   (elev, azim) tuple), crop with `shape.common(box)` for close-ups. Self-test: `python.exe -B fc_render.py`.
@@ -516,6 +517,29 @@ half-angle 30°, tip narrower than the hole by ≥ 0.6 mm (Ø1.6 for a Ø3.0 hol
   the pour stages are the skill `maker:potting-dams`. The gap under the board is a resin path —
   decide the standoff with that in mind.
 
+### An enclosure around a board or a stack of boards
+
+**Read `references/board-enclosure.md` before designing a case for a development board, a
+module on a carrier, or any board that has not been measured.** In short:
+
+- every board dimension is a parameter with its source and a confidence grade (two sources
+  agree / one source or a photo scaled by the 2.54 mm pin pitch / an assumption); the README
+  gets a measure-before-printing table that names the deviation the design absorbs, and
+  `derive()` stops outside the range in which the mechanism works;
+- zero interference with an envelope of the boards built from those same numbers proves only
+  that the model agrees with itself — say so;
+- split the case through the axes of the side connectors and buttons (every opening becomes a
+  notch open to the joint, no supports), half-lap joint, screws self-tapped into plastic rather
+  than snap-fits, boards on rails and stops when they have no mounting holes, a loose module
+  (camera on a flex) located by a pocket in a separate ring;
+- a board's own side button is pressed by a printed lever on a flexure leaf: rest gap, preload
+  against a rest rib, hard stop that bounds the force, a rotation sweep in 0.25° steps, and a
+  pocket for a spare tact switch behind the same cap when the button's geometry is a guess;
+- whatever is plugged in from outside and crosses the joint (a memory card) locks the case:
+  step 1 of the assembly steps;
+- a case built this way on dimensions partly taken from photos was printed and assembled
+  without a parameter change; the clearances and screw holes it used are in the reference.
+
 ## 5. Bearings, wheels and rolling guides
 
 - **One bearing per wheel**, through pocket, wheel width = bearing width
@@ -724,7 +748,10 @@ FreeCAD gotchas:
   `__name__ != "__main__"`. Run FreeCAD's own `bin\python.exe` and bootstrap
   `import FreeCAD` from the interpreter's folder / an env var (`FREECAD_BIN`) /
   standard install paths; on Linux/macOS fall back to `freecadcmd`. From
-  PowerShell call `.\run.cmd`.
+  PowerShell call `.\run.cmd`. From Git Bash call `./run.cmd build` in the generator's folder:
+  `cmd //c "run.cmd build"` there answers "'run.cmd' is not recognized" and builds nothing
+  (exit code 1, which a pipe to `tail` or `head` hides — read the output);
+  `cmd //c ".\\run.cmd build"` works too.
 - FreeCAD's console codepage is cp1251/cp1252 and its stdout is unreliable:
   reconfigure stdout to UTF-8 or write results to a file.
 - OCC writers choke on non-ASCII paths: export to an ASCII temp file, then move.
@@ -867,7 +894,11 @@ shows that something already handed over was wrong, say so, fix it and name the 
   drops them; the thickening must be bands on each wire (offsetting the whole face loses the holes).
   Check the mark's close-up AND the body's tessellation afterwards (thin bands can create facets that
   `hasSelfIntersections` flags; PrusaSlicer `--info` is the tie-breaker). Keep the SVG in the repo and
-  name its path in the params so the owner can swap it.
+  name its path in the params so the owner can swap it. Choose the mark's height by what survives
+  the thickening, then look for a place: probe the thickened drawing in 2D at the candidate heights
+  (a line-art logo merged into a blob at 12 mm and read well at 20 mm), and let `derive()` keep a
+  margin to screws, vents, edges and the other marks — `references/board-enclosure.md`, section 4.
+  Lettering from a font in route B: `fc_lib.text_solid`.
 - Rasterising SVG: take `width`/`height` from the SVG root and capture headless
   Edge/Chrome at exactly that size with `--force-device-scale-factor=2`, otherwise
   the field is empty; wait ~1 s after the call — the process returns before the
@@ -948,6 +979,17 @@ shows that something already handed over was wrong, say so, fix it and name the 
     of a wall 2.8 mm long moves each corner by 0.16 mm — smooth in a viewer, less than half a
     line in the print. Give the deviation and what would make it visible (a longer wall), so the
     owner does not look for it on the part.
+16. **"Printed and assembled, all good" is a result to record, not only a thank-you**: the
+    README and the project notes still say "nothing printed, nothing measured". Update that
+    status with what exactly was reported and when (assembled; which variant; printer and
+    material if given), keep the items the report does not cover under "not checked", and ask
+    once for what only the print can tell (anything filed or forced, the feel of moving parts,
+    whether fine grooves stayed open). Numbers that worked go to the skill or the project
+    notes with the same wording — "worked once on an unrecorded printer" is not "verified".
+17. **"Which screws, which hole diameters?" is answered from the parameters and the build
+    report** (count, size and head types, pilot / clearance / head-seat diameters, thread
+    engagement, optional parts), with the mark of what the coupon has not yet confirmed — no
+    rebuild is needed to answer it.
 
 ## Environment pitfalls (Windows)
 

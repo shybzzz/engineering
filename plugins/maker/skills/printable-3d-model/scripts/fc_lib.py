@@ -91,6 +91,35 @@ def round_end(r, x0, x1, y_axis, z_axis, toward):
     return c.fuse(prism_yz([(y_axis, z_axis - r), (y_far, z_axis), (y_axis, z_axis)], x0, x1))
 
 
+def text_solid(text, font, height, depth, max_width=None):
+    """Lettering as a solid for a deboss / emboss: text in the XY plane (x = writing direction,
+    y = up), `depth` along +Z, lower-left corner of its bounding box at the origin.
+    `font` = full path of a TTF/OTF file; `height` = FreeCAD's string height in mm, which is not the
+    cap height (a capital H of Arial Bold is 5.61 mm at height 6.0, and letters with ascenders and
+    descenders reach 7.2): measure BoundBox when the size on the part matters. With `max_width` the
+    whole text is scaled down in X and Y to fit. Counters of letters stay open (Bullseye face
+    maker). Returns None for text without outlines (empty string, spaces only)."""
+    fdir, fname = os.path.split(font)
+    chars = Part.makeWireString(text, fdir + "/", fname, height, 0.0)
+    faces = []
+    for wires in chars:
+        if wires:
+            faces += Part.makeFace(wires, "Part::FaceMakerBullseye").Faces
+    if not faces:
+        return None
+    bb = Part.makeCompound(faces).BoundBox
+    s = faces[0].extrude(V(0, 0, depth))
+    for f in faces[1:]:
+        s = s.fuse(f.extrude(V(0, 0, depth)))
+    s.translate(V(-bb.XMin, -bb.YMin, 0))
+    if max_width and bb.XLength > max_width:
+        k = max_width / bb.XLength
+        m = FreeCAD.Matrix()
+        m.scale(k, k, 1.0)
+        s = s.transformGeometry(m)
+    return s
+
+
 def fuse(*shapes):
     s = shapes[0]
     for o in shapes[1:]:
@@ -211,3 +240,30 @@ if __name__ == "__main__":
     assert s.isValid() and len(s.Solids) == 1
     tmp = os.path.join(tempfile.gettempdir(), "fc_lib_demo.stl")
     export_stl(s, tmp); print("wrote", tmp)
+
+    # lettering: needs any TrueType font of the machine; skipped when none is found
+    fonts = [r"C:\Windows\Fonts\arialbd.ttf", "/Library/Fonts/Arial Bold.ttf"]
+    fonts += glob.glob("/usr/share/fonts/**/DejaVuSans-Bold.ttf", recursive=True)
+    font = next((f for f in fonts if os.path.isfile(f)), None)
+    if not font:
+        print("text_solid: no font found, skipped")
+    else:
+        t = text_solid("Bo\u0444!", font, 6.0, 0.5)                      # Latin + Cyrillic, letters with counters
+        bb = t.BoundBox
+        print("text_solid: %.2f x %.2f x %.2f, volume %.2f" % (bb.XLength, bb.YLength, bb.ZLength, t.Volume))
+        assert t.isValid() and abs(bb.ZLength - 0.5) < 1e-6 and abs(bb.XMin) < 1e-6 and abs(bb.YMin) < 1e-6
+        cap = text_solid("H", font, 6.0, 0.5).BoundBox.YLength
+        print("text_solid: capital H is %.2f mm tall at height 6.0 (%s)" % (cap, os.path.basename(font)))
+        assert cap <= bb.YLength < 2 * cap, (cap, bb.YLength)
+        holes = sum(len(f.Wires) - 1 for f in t.Faces if abs(f.BoundBox.ZMin - 0.5) < 1e-6)
+        assert holes == 5, holes                                        # B has two counters, o one, the Cyrillic letter two
+        w = text_solid("Bo\u0444!", font, 6.0, 0.5, max_width=10.0)
+        assert w.isValid() and abs(w.BoundBox.XLength - 10.0) < 0.01, w.BoundBox.XLength
+        assert abs(w.BoundBox.YLength / w.BoundBox.XLength - bb.YLength / bb.XLength) < 1e-3
+        plate = box(-1, -1, -2, bb.XLength + 1, bb.YLength + 1, 0.4)
+        before = plate.Volume
+        plate = plate.cut(t)                                            # deboss 0.4 deep; the tool ends 0.1 above the face
+        assert plate.isValid() and len(plate.Solids) == 1
+        assert abs((before - plate.Volume) - t.Volume * 0.8) < 1e-3, (before - plate.Volume, t.Volume * 0.8)
+        assert text_solid("  ", font, 6.0, 0.5) is None
+        print("text_solid: ok")
