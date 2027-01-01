@@ -1,6 +1,6 @@
 ---
 name: printable-3d-model
-description: Design and generate 3D models for FDM printing (STL/STEP/3MF) from code — accessories for existing objects (trays, boxes, stands, lids), parametric parts with engraved text/logos, and multi-part printed mechanisms (carriages, guides, wheels, brackets, holders with a sliding key, cable channels with a retaining bridge and cable-tie slots) built with a parametric FreeCAD generator, or delivered as a native FreeCAD document (PartDesign + Spreadsheet) the owner edits in the GUI; reworking an existing print mesh (a received or voxel STL: new lug, recut pocket, smoother lettering, justified triangle count) and decorating a face with the owner's ornament or line art (deboss, relief, fine grooves, a band around a rim); manifold checks, support-free design rules (also for parts printed standing on an end or on a long edge), assemblability, fit-test coupons, modelled metric threads with a print compensation measured on a coupon, a circuit board seated on conical pegs (dams that keep potting compound off parts of such a board are the skill `maker:potting-dams`), an enclosure for a development board or a stack of boards (dimensions from datasheets and photos with a measure-before-printing table, a split through the connector axes, a printed lever and push pin for the board's own buttons, the device name and marks on the walls), previews, dimensioned sections and slicer hand-off; splitting a plate STL that holds several parts into one STL per part without taking the parts to pieces, with a bit-for-bit proof that nothing changed. Use when the user asks to "make/create a 3D model for printing", "generate an STL", "make a tray/box/stand for …", "make a parametric FreeCAD model", "make the next variant of the model", "prepare for printing", "measure this STL/STEP", "why does the slicer say non-manifold", "will it fit on the bed", "the printed part is too tight/loose/rubs/needs supports", "add the threads to the model", "the printed thread is too loose / too tight", "add pegs for the board", "make a case / enclosure for this board", "put the name / my logo on the case", "this overhang will not print", "the bridge prints badly, make it gentler", "add a cable channel / holes for a cable tie", "make these corners smooth", "too many variants, sort them into folders", "make the lettering smoother", "make the ring / lug printable", "so that it can be printed on its edge", "add this ornament / drawing to the side", "too many triangles", "split this STL into separate parts", "one STL per part", "the slicer takes the part to pieces when I split it to objects", "did any dimension change", or when STL/STEP/3MF/FCStd files must be inspected, scaled or arranged without mesh libraries. Ukrainian triggers: «зроби/створи 3D-модель для друку», «згенеруй STL», «зроби лоток/бокс/підставку під …», «зроби параметричну модель у FreeCAD», «створи наступний варіант моделі», «підготуй до друку», «виміряй STL», «чому non-manifold», «чи влізе на столик», «деталь туга/болтається/треться/потребує підтримок», «додай різьбу в модель», «різьба після друку заслабка / затуга», «встанови компенсацію діаметра різьби», «додай пеньки під плату», «зроби корпус для плати», «надрукувати корпус під esp32 / arduino / модуль», «додай назву / моє лого на корпус», «тут нависання, без підтримок не надрукується», «перемичка погано друкується, зроби пологіше», «зроби канавку під дроти / отвори під стяжку», «зроби ці кути плавними», «забагато варіантів, розсортуй по папках», «зроби напис плавнішим», «зроби вушко / кільце без нависання», «щоб можна було друкувати на ребрі», «додай цей орнамент / малюнок на бік», «забагато трикутників», «розділи STL на деталі», «окрема деталь в окремому STL», «слайсер розбирає деталь на куски», «перевір, чи змінилися розміри».
+description: Design and generate 3D models for FDM printing (STL/STEP/3MF) from code — accessories for existing objects (trays, boxes, stands, lids), parametric parts with engraved text/logos, and multi-part printed mechanisms (carriages, guides, wheels, brackets, holders with a sliding key, cable channels with a retaining bridge and cable-tie slots) built with a parametric FreeCAD generator, or delivered as a native FreeCAD document (PartDesign + Spreadsheet) the owner edits in the GUI; reworking an existing print mesh (a received or voxel STL: new lug, recut pocket, smoother lettering, justified triangle count) and decorating a face with the owner's ornament or line art (deboss, relief, fine grooves, a band around a rim, a relief texture from a picture on a round part — brick on a tube, tiles on a conical roof); manifold checks, support-free design rules (also for parts printed standing on an end or on a long edge), assemblability, fit-test coupons, modelled metric threads with a print compensation measured on a coupon, a circuit board seated on conical pegs (dams that keep potting compound off parts of such a board are the skill `maker:potting-dams`), an enclosure for a development board or a stack of boards (dimensions from datasheets and photos with a measure-before-printing table, a split through the connector axes, a printed lever and push pin for the board's own buttons, the device name and marks on the walls), previews, dimensioned sections and slicer hand-off; splitting a plate STL that holds several parts into one STL per part without taking the parts to pieces, with a bit-for-bit proof that nothing changed. Use when the user asks to "make/create a 3D model for printing", "generate an STL", "make a tray/box/stand for …", "make a parametric FreeCAD model", "make the next variant of the model", "prepare for printing", "measure this STL/STEP", "why does the slicer say non-manifold", "will it fit on the bed", "the printed part is too tight/loose/rubs/needs supports", "add the threads to the model", "the printed thread is too loose / too tight", "add pegs for the board", "make a case / enclosure for this board", "put the name / my logo on the case", "this overhang will not print", "the bridge prints badly, make it gentler", "add a cable channel / holes for a cable tie", "make these corners smooth", "too many variants, sort them into folders", "make the lettering smoother", "make the ring / lug printable", "so that it can be printed on its edge", "add this ornament / drawing to the side", "too many triangles", "split this STL into separate parts", "one STL per part", "the slicer takes the part to pieces when I split it to objects", "did any dimension change", or when STL/STEP/3MF/FCStd files must be inspected, scaled or arranged without mesh libraries. Ukrainian triggers: «зроби/створи 3D-модель для друку», «згенеруй STL», «зроби лоток/бокс/підставку під …», «зроби параметричну модель у FreeCAD», «створи наступний варіант моделі», «підготуй до друку», «виміряй STL», «чому non-manifold», «чи влізе на столик», «деталь туга/болтається/треться/потребує підтримок», «додай різьбу в модель», «різьба після друку заслабка / затуга», «встанови компенсацію діаметра різьби», «додай пеньки під плату», «зроби корпус для плати», «надрукувати корпус під esp32 / arduino / модуль», «додай назву / моє лого на корпус», «тут нависання, без підтримок не надрукується», «перемичка погано друкується, зроби пологіше», «зроби канавку під дроти / отвори під стяжку», «зроби ці кути плавними», «забагато варіантів, розсортуй по папках», «зроби напис плавнішим», «зроби вушко / кільце без нависання», «щоб можна було друкувати на ребрі», «додай цей орнамент / малюнок на бік», «забагато трикутників», «розділи STL на деталі», «окрема деталь в окремому STL», «слайсер розбирає деталь на куски», «перевір, чи змінилися розміри».
 ---
 
 # Printable 3D model: from measurement to a file the slicer accepts
@@ -20,7 +20,7 @@ next to this file in `scripts/`:
   tool), fuse/cut/rot/move, reports, `interference`,
   exports via ASCII temp paths, multi-shell STL. Self-test: `python.exe -B fc_lib.py`.
 - `scripts/fc_render.py` — numpy z-buffer previews of FreeCAD shapes (iso/front/right/top or an
-  (elev, azim) tuple), crop with `shape.common(box)` for close-ups. Self-test: `python.exe -B fc_render.py`.
+  (elev, azim) tuple), crop with `shape.common(box)` for close-ups; numpy meshes as `TriMesh`. Self-test: `python.exe -B fc_render.py`.
 - `scripts/stl_bodies.py` — split any STL (e.g. a print-in-place thing from Thingiverse) into its
   bodies and draw coloured sections at given heights / X positions; needs trimesh + matplotlib from
   the user site-packages, so run it with `python -P -E` (not `-I`).
@@ -52,6 +52,11 @@ next to this file in `scripts/`:
   `line_art` / `fit_scale` (SVG drawings as relief or grooves), `prism_rounded`; sources that touch
   themselves along an edge (`pinched_edges`, `reweld(pinched=n)`), wire / pin probes (`sweep`, `elbow_path`).
   Self-test: no arguments.
+- `scripts/mesh_relief.py` — relief on a face of revolution without a boolean (numpy + scipy; shapely for
+  the rolled drawing): `replace_face` swaps one cylinder band or cone of a tessellated solid for a stitched
+  patch — `cylinder_rows` (a picture's brightness as height: brick, stone), `cone_rows` (a procedural
+  pattern: roof tiles), `band_patch` (a traced drawing debossed around a rim) — plus `edge_check`,
+  `volume`, `down_area`, `write_stl`, `revolve_mesh`. Self-test: no arguments (`references/surface-art.md`, section 5).
 - `scripts/fc_dump.py` — FCStd → `params` / `formulas` / bodies JSON + one STL per body; STEP → every
   face (type, normal, radius, axis, bbox) as JSON + STL, for parts that exist only as STEP.
 
@@ -88,6 +93,13 @@ Before writing code, establish and record in a `PARAMS` block (route A) or
 3. **Project memory**: if the project already has a CLAUDE.md / `.claude/skills/*`
    / memory with measured dimensions, clearances, fit-coupon results and
    preferences — they take precedence over this skill.
+4. **Who or what uses the object, and the free space it needs** (a bird on a feeder tray, a hand
+   in a handle, a cup on a stand): put that clear dimension into the parameters and state it in
+   the hand-over next to the overall sizes. A Ø150 tray around a Ø80 tube read as generous and
+   left 31 mm of clear width — the owner saw it only after asking for that number. Widening one
+   part then pulls others (a roof that must still cover the tray hangs lower, so the tube grows
+   to keep the opening): let `derive()` raise on each of those relations, and list every
+   dimension you changed along with the one that was asked for.
 
 ## 1. Pitfalls of input meshes and models
 
@@ -215,7 +227,9 @@ Other FDM rules:
   in X in the model so it reads when the part is flipped.
 - **Ornaments and line art** (the owner's drawing on a wall, a back, a rim): the technique
   follows from how that face prints, and a drawing made for 150 mm loses its hairlines at
-  40 mm — read `references/surface-art.md` before sizing one.
+  40 mm — read `references/surface-art.md` before sizing one. A relief texture on a round part
+  (brick on a tube, tiles on a conical roof, a frieze around a rim) is a stitched mesh patch,
+  not a boolean: section 5 there, `mesh_relief.py`.
 - **Pocket floors** flat; if weight/stability matters leave a recess for epoxy or a
   solid base — per the user's intent.
 - **Design language:** an accessory repeats the silhouette and geometry of the
@@ -692,6 +706,12 @@ B-rep modelling rules:
 
 - Every builder returns **one valid closed solid**. Cut features slightly oversized
   (+0.01 … +1 mm) through faces to avoid coincident-face booleans.
+- **A body of revolution is one closed (r, z) polyline revolved**, with everything that can be in
+  the profile put there: a wall that must "grow out of" a floor gets its concave round as arc
+  points in the polyline (R6 at the foot of a rim and of a tube, each checked in `derive()`
+  against the height it has to fit under), chamfers and 45° steps likewise. No Fillet feature,
+  no seam problems, and the faces stay plain cylinders and cones that a later relief can
+  replace. Turn the solid a few degrees so its seam is not under ports and holes.
 - **Fused features must meet the body on a flat face or a sharp edge; fillet after
   the fuse.** A gusset fused onto an already-filleted edge leaves a tooth; a fuse
   overlap that shifts the slope line leaves a step. Un-round the edge, run the
@@ -1009,8 +1029,13 @@ shows that something already handed over was wrong, say so, fix it and name the 
   looking for matching quote": write the patch / diagnostic script to the scratchpad with the Write
   tool and run it with a path argument.
 - The mesh route needs the system Python's packages (`python -B`, not `-I`, which hides the user
-  site-packages; FreeCAD's Python has no shapely / manifold3d). If `pip install` is refused, work with
+  site-packages). FreeCAD's Python has no manifold3d; FreeCAD 1.1's has shapely 2.1 and contourpy —
+  try the import there before making a venv for a tracing step. If `pip install` is refused, work with
   what is installed and say what is missing.
+- `import manifold3d` failing with "An Application Control policy has blocked this file" is the
+  machine owner's policy on the compiled module, not a broken install: do not look for a way round
+  it (another interpreter, a copied DLL). Say so, and take a route without a boolean kernel —
+  `mesh_kit.py`, stitched patches (`mesh_relief.py`), FreeCAD booleans for small tools.
 - Boolean-heavy sweeps (20–30 parameter variants of an assembly) outlast a foreground tool call: run
   them in the background, print one line per variant, and tell the user the result when it arrives.
 - **The project's FreeCAD version decides which route is open.** A document written by a newer

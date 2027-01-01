@@ -7,6 +7,8 @@ views with Lambert shading and dark feature edges. Copy next to your generator.
 
 Views: iso, iso2, front, right, top, back, or an (elevation, azimuth) tuple. Empty/null shapes are
 skipped. A full assembly takes a few seconds; crop with shape.common(box) for close-ups.
+A numpy mesh (a part with a mesh relief, a loaded STL) goes in as TriMesh(points, facets) in place of a
+shape; crop it with keep= (a test on facet centres) and pass edges=False for dense reliefs.
 Self-test: python.exe -B fc_render.py  (writes a PNG to the temp folder)
 """
 import math, os, sys, tempfile
@@ -34,7 +36,18 @@ def _rotation(elev, azim):
     return np.stack([right, up, -fwd])
 
 
+class TriMesh:
+    """A numpy mesh as a render item: points (n, 3), facets (m, 3) of indices.
+    keep(centres) -> bool per facet crops it for a close-up (no boolean needed)."""
+
+    def __init__(self, points, facets, keep=None):
+        t = np.asarray(points, float)[np.asarray(facets, int)]
+        self.tris = t if keep is None else t[keep(t.mean(1))]
+
+
 def _tris(shape, lin=0.15):
+    if isinstance(shape, TriMesh):
+        return shape.tris
     m = _mesh_of(shape, lin=lin)
     pts = np.array([[p.x, p.y, p.z] for p in m.Points], dtype=float)
     fac = np.array([f.PointIndices for f in m.Facets], dtype=int)
@@ -47,7 +60,7 @@ def render(items, path, view="iso", size=(1400, 1000), bg=(246, 246, 248), light
     R = _rotation(elev, azim)
     tris, cols = [], []
     for shape, rgb in items:
-        if shape is None or shape.isNull() or len(shape.Faces) == 0:
+        if shape is None or (not isinstance(shape, TriMesh) and (shape.isNull() or len(shape.Faces) == 0)):
             continue
         t = _tris(shape)
         if len(t) == 0:
@@ -141,4 +154,11 @@ if __name__ == "__main__":
     s = cut(box(0, 0, 0, 40, 30, 8), cyl(5, 20, (20, 15, -1)))
     out = os.path.join(tempfile.gettempdir(), "fc_render_demo.png")
     render([(s, (120, 160, 220))], out, "iso", title="fc_render self-test")
+    pts = np.array([[50, 0, 0], [70, 0, 0], [60, 20, 0], [60, 8, 16]], float)
+    tet = TriMesh(pts, [[0, 2, 1], [0, 1, 3], [1, 2, 3], [2, 0, 3]])
+    assert len(TriMesh(pts, [[0, 2, 1], [0, 1, 3]], keep=lambda c: c[:, 2] > 1).tris) == 1
+    out2 = os.path.join(tempfile.gettempdir(), "fc_render_demo_mesh.png")
+    render([(s, (120, 160, 220)), (tet, (235, 170, 90))], out2, "iso", title="shape + TriMesh")
+    assert np.asarray(Image.open(out2))[..., 0].std() > 5
+    print("wrote", out2)
     print("wrote", out)

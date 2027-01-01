@@ -5,7 +5,8 @@ Decoration cut into or standing out of a face: the owner's line drawing (SVG), a
 never edit the file, keep a copy next to the generator, name its path in the params.
 
 Helpers: `scripts/mesh_rework.py` (`read_svg_outline`, `line_art`, `thin_share`, `fit_scale`,
-`prism`, `xz_prism` — mesh route, seconds) and `scripts/fc_svg.py` (B-rep route, curves, logos).
+`prism`, `xz_prism` — mesh route, seconds), `scripts/fc_svg.py` (B-rep route, curves, logos) and
+`scripts/mesh_relief.py` (reliefs on cylinders and cones as stitched mesh patches, section 5).
 
 ## 1. Choose the technique by how the face prints
 
@@ -97,7 +98,9 @@ exactly on a flat face. It shows that every copy was cut and nothing else change
 - Exact wrap with planar tools: a point at arc length u goes to the tangent-plane coordinate
   `R·sin((u − uc)/R)`; extrude straight prisms along the radius at uc, deeper than needed, and
   fuse a ring `[…, R − depth]` back, so the floor is a true cylinder at constant depth.
-- Use the symmetry instead of one huge boolean: cut only a half-tile wedge, mesh it, drop the
+- On a body of revolution prefer the stitched patch of section 5 (`mesh_relief.band_patch`): no
+  boolean, seconds, and it needs neither a B-rep cut nor `manifold3d`.
+- Where the cut has to be a B-rep one, use the symmetry instead of one huge boolean: cut only a half-tile wedge, mesh it, drop the
   triangles on the two cut planes and assemble the mirrored / rotated copies welded **by vertex
   index** — 30 s instead of a boolean with ~50 000 faces. Do not split the wedge into several
   prism directions (separately simplified outlines leave sliver facets).
@@ -107,8 +110,73 @@ exactly on a flat face. It shows that every copy was cut and nothing else change
   no self-intersections, slicer `manifold = yes`; mesh volume against the exact solid within
   ~0.6 % (chords).
 
-## 5. Working with the owner on a decoration
+## 5. Relief on a body of revolution without a boolean (`mesh_relief.py`)
 
+For a texture from a picture (old brick, stone, bark), a procedural pattern (roof tiles) or a
+traced drawing around a rim of a part that is otherwise a B-rep. One face of the tessellated
+solid is taken out and a mesh patch is stitched in its place to the vertices the neighbours
+already have on the two boundary circles: no boolean kernel at all. A B-rep cut of a traced
+drawing around a Ø150 rim (32 tool compounds) had not finished after 25 minutes; the patch
+takes seconds, and it is the route left when `manifold3d` cannot be loaded.
+
+Prepare the smooth model for it:
+
+- the face is bounded by **two full circles** and nothing is cut into it: keep ports, holes and
+  slots out of the band, with plain stretches of wall for them above and below;
+- model the band at the relief's **low** level (mortar, recess floor) and step out to the
+  neighbours — a plinth below, a cornice above — with 45° cones, so the raised relief ends
+  flush with them; check the wall left behind the low level (≥ 2 mm) in `derive()`;
+- the relief fades to zero over 0.6–0.8 mm at both ends (`fade`), a rolled drawing stays
+  ≥ 0.3 mm inside the flat of the face; a band that does not fit stops the build with the
+  parameters to change (face height, repeat count).
+
+Three kinds of patch:
+
+- **Picture → height field on a cylinder**: `gray_height` (brightness clipped between two
+  percentiles: joints flat at 0, faces flat at 1, so the structure prints and the noise does
+  not), `cylinder_rows`. A photo-like texture rarely tiles: `wrap_strip` closes the ring with
+  picture + mirrored picture (`wrap` even; it also sets the scale, mm/px = circumference /
+  (wrap · width)), cuts whole courses at joint centres (`joint_rows`, `fit_courses`) and turns
+  each vertical repeat by a third of the circumference so the repeat does not read as a column.
+  Depth 0.6 mm, grid step 0.3 mm. `max_rise` limits how fast the surface may move outwards from
+  one row to the next going up, so no slope facing the bed is flatter than 45°.
+- **Procedural pattern on a cone** (`cone_rows` with your `height_fn(theta, t, r)`): describe the
+  structure seen in the owner's reference picture (ridge tiles, pans between them, overlapping
+  courses, round end caps at the eave) instead of projecting the picture — a flat picture does
+  not map onto a cone. Heights are along the cone's normal; the number of repeats around is the
+  parameter, feature widths follow the local pitch `2·π·r / n`, heights are capped in mm.
+- **Traced drawing debossed into a rim**: trace as in section 3, `mirror_ring` (section 4),
+  `band_patch`, `save_patch` → `load_patch` in the build, which refuses a patch made for other
+  parameters. The mirror axes and the period of a frieze picture are measured, not guessed:
+  correlate the binarised picture with its left-right flipped copy over all shifts and take the
+  peaks (≥ 0.98), then confirm the period by a shifted self-correlation.
+
+Checks, and what they showed on a Ø200 body with a frieze and a brick band (830 000 facets):
+
+- `edge_check` = 0 after every replacement, then an independent `stl_info.py` on the written file.
+- Deboss: removed volume = recess area × depth × (1 − depth / 2R), measured against **the same
+  patch without the recess** (`Pflat`). Against the original tessellation it read 4.9 % low — the
+  difference of the chords, not a defect.
+- Height field: added volume of the right order (mean height × face area).
+- `down_area` summed by zone, with the expected figure stated: the ceilings of 0.5 mm deep
+  grooves are bed-facing by design (about a third of the recess area) and belong in the
+  hand-over; the brick band must be near zero (a few mm²) and everything else exactly zero.
+- Share of recess in grooves and of raised area in ridges narrower than a line width, at the
+  final scale (1–3 % was accepted), printed by the tracing step together with a layout PNG.
+
+Hand-over: the **STL carries the relief, the STEP of the same part stays smooth** — say which
+file to print. Previews: `fc_render.TriMesh(points, facets, keep=…)`; render assemblies from a
+coarser relief (step 0.9 mm) and close-ups from the mesh that is printed, with `edges=False`;
+ragged spikes along a `keep` crop are the crop, not geometry. When the part is resized, keep the
+drawing's scale by changing the repeat counts (and the part's height by whole courses), not by
+stretching. Numbers here come from builds checked as above; none of them is a print result.
+
+## 6. Working with the owner on a decoration
+
+- **Ask whether the owner has a picture before drawing motifs yourself**: a hand-drawn frieze
+  was replaced by the owner's own file one message later. A reference picture for a texture is
+  read for its structure; say which technique each picture got (traced as drawn / brightness as
+  height / rebuilt procedurally).
 - Iterate in 2D: a layout PNG in seconds (`… layout`), the 3D build in minutes. Read the PNG and
   zoomed crops before building.
 - Show the layout or the renders and **name what was left out** — the owner drew it and will
