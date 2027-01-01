@@ -100,6 +100,20 @@ Before writing code, establish and record in a `PARAMS` block (route A) or
    part then pulls others (a roof that must still cover the tray hangs lower, so the tube grows
    to keep the opening): let `derive()` raise on each of those relations, and list every
    dimension you changed along with the one that was asked for.
+5. **A part known only from photos** ("make one like this"): one photo does not tell which face
+   lies on the wall or which way the profile is extruded — a bracket first read as a J-profile
+   standing out of the wall was a C-profile lying on it, and the whole model was redone. Before
+   building, ask for two or three more angles, or state the reading in one line with a front
+   view and build it as a draft. With several photos, find the same features in each (screw
+   holes, the lettering, the object hanging on it) and settle the orientation from them, not from
+   the outline. Look for faces the maker leaned at 45°: they tell how the original was printed.
+   Proportions come from a feature of known size; every such dimension is a parameter marked
+   "from the photo".
+6. **A commercial product the part must fit and nobody has measured** (a tool's handle, a
+   bottle, a rail): makers rarely publish such dimensions. Search for them, take what a
+   spare-part listing or a drawing gives, and record the source and that it is not measured;
+   size the seat with room on both sides, name in the hand-over the one or two dimensions the
+   owner should check with calipers, and keep each a single parameter.
 
 ## 1. Pitfalls of input meshes and models
 
@@ -406,6 +420,13 @@ part** (wheel, bearing, bushing, nut, screw):
   neighbours already mounted (counterbores not hidden behind tabs, nut slots open
   to a face, screw heads not under a module);
 - never close a slot that a part enters sideways;
+- **an object hung by a closed loop** (a tool's handle, a strap, a ring) goes over the hook with
+  everything attached to it: the prong's whole cross-section — and the lip at its end — must
+  pass through the opening between the loop and the object's body, and the rest of the loop
+  needs room on the far side. A prong as deep as its 60 mm wall block could not take the saw it
+  was made for; at 30 mm, flush with the front and with 30 mm free behind it down to the wall,
+  it could. Ask for a photo of the object hanging (or the loop's inner sizes), make the prong's
+  depth and height parameters, and state the free room behind it;
 - say it explicitly in the answer/report whenever a geometry change touches an
   insertion path — the user reads the models closely and expects this reasoning.
 
@@ -919,6 +940,13 @@ shows that something already handed over was wrong, say so, fix it and name the 
   (a line-art logo merged into a blob at 12 mm and read well at 20 mm), and let `derive()` keep a
   margin to screws, vents, edges and the other marks — `references/board-enclosure.md`, section 4.
   Lettering from a font in route B: `fc_lib.text_solid`.
+- **Lettering "like the brand's"** for the owner's own use: do not trace the logo; pick the
+  nearest installed font. Render the word in five to seven candidates side by side with PIL
+  (one row each, the candidate's name beside it, the part's colour as background), read the
+  picture and choose by weight, width and slant. A heavy upright face leaned with
+  `text_solid(..., slant=12)` often matches better than the font's own italic, which is lighter.
+  Say which font it is and that it is a look-alike, keep `font` and the slant as parameters, and
+  offer to use the owner's own SVG outline if they want the exact mark.
 - Rasterising SVG: take `width`/`height` from the SVG root and capture headless
   Edge/Chrome at exactly that size with `--force-device-scale-factor=2`, otherwise
   the field is empty; wait ~1 s after the call — the process returns before the
@@ -966,7 +994,13 @@ shows that something already handed over was wrong, say so, fix it and name the 
    upper blockers" for the front / back rests. If a word fits two bodies, render both readings or ask
    with a picture; never pick one silently. Compass words slip too ("to the west" was written for
    the right-hand side): answer with the direction as left / right of a named picture, and put
-   such hints ("left = south") into section titles.
+   such hints ("left = south") into section titles. Size words are the same: "the hook must be
+   narrower" can be its depth from the wall or its height — build the reading the photos
+   support and open the answer with which dimension changed and which stayed.
+   **When the owner names the face that goes on the bed**, the orientation is theirs: walk every
+   face again for that "up" (a lip that was a plain wall now hangs — lean it 45°; roundings
+   tangent to the bed become sharp edges or chamfers; holes turn horizontal), keep the model
+   frame "as mounted" and bake the print rotation into the export.
 8. **When the ask is impossible, say so and stop there**: give the number that kills it (e.g. "the
    leg sweeps that spot at 10..60°, the working range is 26..59°") and ask where else they imagine it.
    Do not substitute a different feature that solves the same problem — it will be reverted, and the

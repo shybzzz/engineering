@@ -1,7 +1,7 @@
 {
   "name": "maker",
   "description": "Скіли для виготовлення фізичних речей: проєктування та генерація 3D-моделей для друку, перевірка STL/3MF, підготовка до слайсера, обмежувачі компаунду для заливки плат",
-  "version": "0.10.3",
+  "version": "0.10.4",
   "author": {
     "name": "Rostyk Romanyshyn",
     "email": "rostyk.romanyshyn@gmail.com"
