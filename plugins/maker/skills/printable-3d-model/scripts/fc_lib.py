@@ -175,6 +175,41 @@ def mesh_report(mesh):
             "self_intersections": bool(mesh.hasSelfIntersections()), "components": len(mesh.getSeparateComponents())}
 
 
+def arc_chain(curve, n=48):
+    """Edges (circular arcs, lines where the curve is straight) that follow `curve` (e.g. a Part.BSplineCurve
+    interpolated through the points of a free-form outline) in n pieces, end to end. Put these into a
+    revolved profile instead of the spline: the faces become tori and cones, and later booleans
+    (lettering, line art, grooves) stay reliable - against a B-spline surface of revolution they
+    returned valid solids with the wrong volume. 48 arcs follow a 120 mm handle outline within 0.01 mm."""
+    a0, a1 = curve.FirstParameter, curve.LastParameter
+    q = [curve.value(a0 + (a1 - a0) * i / (2.0 * n)) for i in range(2 * n + 1)]
+    out = []
+    for i in range(n):
+        a, m, b = q[2 * i], q[2 * i + 1], q[2 * i + 2]
+        out.append(Part.makeLine(a, b) if (m - (a + b) * 0.5).Length < 1e-5 else Part.Arc(a, m, b).toShape())
+    return out
+
+
+def revolve_profile(edges, deg=360.0):
+    """Closed loop of edges in the XZ plane (x = radius >= 0, part of it on the Z axis) -> solid about Z."""
+    s = Part.Face(Part.Wire(edges)).revolve(V(0, 0, 0), Z, deg)
+    return s if s.ShapeType == "Solid" else Part.Solid(Part.Shell(s.Faces))
+
+
+def deboss(s, tool, inner, area, depth, what="mark"):
+    """Sink `tool` into the curved surface of s to a constant `depth`: `inner` is the same body built with
+    its surface moved in by `depth` (a revolved outline with every radius reduced), `tool` a prism of the
+    drawing that starts inside `inner` and ends outside s. No thin skin solid and no coincident faces.
+    The removed volume must be area x depth (up to +40 % for the slant of the surface under a straight
+    prism) or the build stops: such cuts fail without an error. Returns (solid, removed volume)."""
+    r = s.cut(tool.cut(inner))
+    rem = s.Volume - r.Volume
+    if not r.isValid() or len(r.Solids) != 1 or not 0.95 * area * depth <= rem <= 1.4 * area * depth:
+        raise ValueError("%s: removed %.2f mm3, expected about %.2f (area %.1f x depth %g)"
+                         % (what, rem, area * depth, area, depth))
+    return r, rem
+
+
 def interference(a, b):
     """Common volume of two shapes (0 = no overlap). Touching / coplanar solids may give a valid compound
     with a bogus BoundBox: judge by the Solids' volumes, and shift one part by 0.05 mm to tell contact
@@ -279,3 +314,37 @@ if __name__ == "__main__":
         assert abs(grow - up.BoundBox.YLength * math.tan(math.radians(12.0))) < 0.02, grow
         assert text_solid("  ", font, 6.0, 0.5) is None
         print("text_solid: ok")
+
+        # free-form body of revolution: spline outline -> arc chain; name sunk 0.4 into the curved surface
+        pts = [(11, 3), (15.5, 34), (10.5, 80), (13.5, 99), (6, 117)]
+
+        def handle(dr, as_spline=False):
+            sp = Part.BSplineCurve(); sp.interpolate([V(r + dr, 0, z) for r, z in pts])
+            mid = [sp.toShape()] if as_spline else arc_chain(sp)
+            e = [Part.makeLine(V(0, 0, 0), V(pts[0][0] + dr, 0, 0)), Part.makeLine(V(pts[0][0] + dr, 0, 0), V(pts[0][0] + dr, 0, 3))]
+            e += mid + [Part.makeLine(V(pts[-1][0] + dr, 0, 117), V(0, 0, 117)), Part.makeLine(V(0, 0, 117), V(0, 0, 0))]
+            return revolve_profile(e), sp
+
+        hb, sp = handle(0.0)
+        dev = max(e.distToShape(Part.Vertex(sp.value(sp.FirstParameter + (sp.LastParameter - sp.FirstParameter) * i / 500.0)))[0]
+                  for i in range(0, 501, 7) for e in [Part.Wire(arc_chain(sp))])
+        assert hb.isValid() and len(hb.Solids) == 1 and dev < 0.01, dev
+        name = text_solid("Bo\u0444a", font, 8.8, 18.0)
+        area = name.Volume / 18.0
+        m = FreeCAD.Matrix(0, -1, 0, 4.0,   0, 0, -1, -2.0,   1, 0, 0, 14.0,   0, 0, 0, 1)   # text x -> Z, y -> -X, depth -> -Y
+        tool = name.transformed(m, True)
+        out, rem = deboss(hb, tool, handle(-0.4)[0], area, 0.4, "name")
+        print("deboss on an arc-chain body: removed %.2f mm3, area x depth %.2f, outline within %.4f mm of the spline" % (rem, area * 0.4, dev))
+        hs = handle(0.0, True)[0]
+        try:                                                            # informational: the same cut on the spline surface
+            rs = hs.Volume - hs.cut(tool.cut(handle(-0.4, True)[0])).Volume
+            print("the same on a B-spline surface of revolution: removed %.2f mm3 (%s)"
+                  % (rs, "ok here" if 0.95 * area * 0.4 <= rs <= 1.4 * area * 0.4 else "WRONG, and no error was raised"))
+        except Exception as ex:
+            print("the same on a B-spline surface of revolution: exception", ex)
+        try:
+            deboss(hb, tool, handle(-0.4)[0], area * 3, 0.4, "wrong area")
+            raise SystemExit("deboss did not notice a wrong volume")
+        except ValueError:
+            pass
+        print("arc_chain / revolve_profile / deboss: ok")

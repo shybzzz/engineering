@@ -17,8 +17,9 @@ next to this file in `scripts/`:
   Self-test: `python -I mesh_kit.py demo.stl`.
 - `scripts/fc_lib.py` — FreeCAD helpers for route B: bootstrap, box/cyl/cone, `prism` (XY), `prism_yz`,
   `prism_xz`, `round_end` (printable hinge end), `text_solid` (lettering from a TTF as a deboss
-  tool), fuse/cut/rot/move, reports, `interference`,
-  exports via ASCII temp paths, multi-shell STL. Self-test: `python.exe -B fc_lib.py`.
+  tool), `arc_chain` + `revolve_profile` (a free-form outline of revolution as tori, not a spline
+  surface), `deboss` (a mark sunk into a curved surface, removed volume checked), fuse/cut/rot/move,
+  reports, `interference`, exports via ASCII temp paths, multi-shell STL. Self-test: `python.exe -B fc_lib.py`.
 - `scripts/fc_render.py` — numpy z-buffer previews of FreeCAD shapes (iso/front/right/top or an
   (elev, azim) tuple), crop with `shape.common(box)` for close-ups; numpy meshes as `TriMesh`. Self-test: `python.exe -B fc_render.py`.
 - `scripts/stl_bodies.py` — split any STL (e.g. a print-in-place thing from Thingiverse) into its
@@ -654,6 +655,36 @@ module on a carrier, or any board that has not been measured.** In short:
   exits, notches), fillet in stages with a per-stage radius retry (0.8 → 0.6 → 0.5 → 0.4 → 0.3 → 0.2),
   report the radius each stage got, and fail the build when a stage is refused at every radius.
 
+### Handles for hand tools (a body of revolution printed standing)
+
+Built for a round file; not yet confirmed by a print — treat the numbers as a starting point.
+
+- Outline, butt to nose: flat butt with a 45° chamfer (it is the bed face) → belly for the palm
+  (Ø30–32) → waist for thumb and forefinger (Ø21) → guard (Ø27) → nose. Every diameter and its
+  height is a parameter; print butt down, tool hole open upwards; a tall part on a Ø18 footprint
+  wants a brim — say so.
+- The tool's hole is its own parameter, separate from the nominal size engraved on the part
+  (Ø3.8 for a 4.0 file, Ø4.4 for 4.8 were the owner's numbers): state the interference and that a
+  vertical hole prints tight; a blind press-fit hole traps air — mention it, add a vent on request.
+- **Grip that keeps the part a body of revolution: V-rings.** Triangles in the (r, z) profile with
+  the apex `depth` under the local surface and both flanks at 45° to the axis whatever the
+  outline does there (0.8 deep, pitch 3.5): no overhang flatter than 45°, and they hold along the
+  stroke. They do not stop the handle turning in the hand — say so rather than add a second
+  pattern unasked. Revolve the rings next to a name or logo by `360° − gap` (rotate the triangle
+  to the gap's edge first), which leaves a smooth strip; the gap follows from the mark's height:
+  `2·(asin(h / 2r) + 6°)`.
+- **Cord hole across the butt end**: one tool of revolution about the hole's axis — bore,
+  quarter-round of radius R at each mouth ending at `sqrt(r_surface² − (r_bore + R)²)` from the
+  axis, then a 45° cone outwards so no tool face lies on the surface. Keep it off the first ring
+  and ≥ 5 mm above the bed face, square to the side that carries the mark; prove it with a gauge
+  pin. Ø4 with Ø7 mouths is a horizontal hole that prints without supports — tell the owner not
+  to enable them there.
+- The nominal size on the butt (`Ø4`): 0.4 mm deep, mirrored in the model, scaled to the flat.
+- A name or a logo on the side: `references/surface-art.md`, section 4.
+- **Several sizes / owners from one generator**: the variant goes into every output name — model,
+  report and preview folder (`_d4_4`, `_d4_4_logo`) — or the second build overwrites the
+  pictures and the report of the first.
+
 ## 6. Route A — generating a mesh without a mesh library
 
 Use `scripts/mesh_kit.py` (or its patterns). Key invariants that guarantee a
@@ -733,6 +764,14 @@ B-rep modelling rules:
   against the height it has to fit under), chamfers and 45° steps likewise. No Fillet feature,
   no seam problems, and the faces stay plain cylinders and cones that a later relief can
   replace. Turn the solid a few degrees so its seam is not under ports and holes.
+- **A free-form outline of revolution (a handle, a knob, a vase) never goes into the solid as a
+  spline.** Interpolate a `BSplineCurve` through the few (r, z) points that describe the shape, then
+  revolve `fc_lib.arc_chain(curve)` — 48 arcs within micrometres of it, faces = tori. Against the
+  B-spline surface itself booleans are a lottery that raises nothing: a name cut through a thin
+  "skin" solid removed 3.6 of 31 mm³, a line-art prism with 17 loops removed nothing or *added*
+  22 mm³, the answer changed with the size of a helper box — and grooves and holes on the same
+  body were right. On the arc chain the same cuts matched area × depth. An interpolated spline
+  also overshoots its points (Ø31 asked, Ø32 built): report the real largest diameter.
 - **Fused features must meet the body on a flat face or a sharp edge; fillet after
   the fuse.** A gusset fused onto an already-filleted edge leaves a tooth; a fuse
   overlap that shifts the slope line leaves a step. Un-round the edge, run the
@@ -895,7 +934,9 @@ FreeCAD gotchas:
     parts and genus as designed, 0 really crossing pairs, and the **layer-by-layer check in the
     printing position**, compared with the part before the change. A CAD mesh kernel's
     "self-intersections" on thin facets are settled by `crossings()`, not by its repair tools.
-11. Decoration: removed volume = area × depth; a 2D layout or close-up of every decorated face
+11. Decoration: removed volume = area × depth, **asserted in the generator for every mark**
+    (`fc_lib.deboss`) — a name once went out cut to a tenth of its depth because the number was
+    printed and not compared; a 2D layout or close-up of every decorated face
     was read; what the drawing lost at this size is listed.
 12. A plate split into parts (section 1a): `stl_same.py` says `identical to the original: True`,
     every part file is `manifold = yes`, and each file has the number of shells the table shows.

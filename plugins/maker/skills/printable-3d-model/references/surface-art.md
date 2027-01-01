@@ -104,6 +104,17 @@ exactly on a flat face. It shows that every copy was cut and nothing else change
   triangles on the two cut planes and assemble the mirrored / rotated copies welded **by vertex
   index** — 30 s instead of a boolean with ~50 000 faces. Do not split the wedge into several
   prism directions (separately simplified outlines leave sliver facets).
+- **A name or a logo on the side of a free-form body of revolution** (a handle): extrude the flat
+  drawing as one straight prism along the radius through the middle of the mark, from inside the
+  body to outside it, and cut it with `fc_lib.deboss(body, prism, inner, area, depth)`, where
+  `inner` is the same outline with every radius reduced by the depth — constant depth, no thin
+  skin solid. The body must be built from an arc chain (`fc_lib.arc_chain`), not a spline surface,
+  or the cut silently fails. A straight projection stretches the drawing by 1/cos towards its
+  upper and lower edge: +6 % at a half-angle of 20°, +22 % at 35° (a 16 mm logo on Ø31) — fine for
+  a name 8 mm tall, stated in the hand-over for a logo; beyond ~35° wrap it as above. Text along the
+  axis reads with the part lying down: map text x → axis, text y → across, depth → towards the
+  viewer, and check the close-up for mirroring. Depth 0.4 (one line): on a part printed standing
+  the upper wall of every letter is a ceiling that deep.
 - Depth 0.5 mm on a vertical wall; walls and recesses narrower than a line width closed /
   dropped (`min_feature` 0.4); rotate the revolved body so its seam is not under the tools.
 - Checks: removed volume per half tile = area × depth on the B-rep; the assembled mesh closed,
